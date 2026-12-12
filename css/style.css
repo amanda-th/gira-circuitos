@@ -233,6 +233,11 @@ svg.anim .wall{stroke-width:3}
 .cfg-toggle i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:transform .2s}
 .cfg-toggle input:checked+i{background:linear-gradient(180deg,var(--c1l),var(--c1))}
 .cfg-toggle input:checked+i::after{transform:translateX(20px)}
+.cfg-vol{margin-top:10px;padding:10px 12px;border-radius:16px;background:#ffffffaa;border:1.5px solid #fff}
+.cfg-vol-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cfg-vol-top .cfg-lbl{margin:0}
+.cfg-vol-top span{font:600 13px var(--f-head);color:var(--c2)}
+.cfg-vol input[type="range"]{width:100%;accent-color:var(--c1);cursor:pointer;height:6px}
 .btn.sm{padding:11px 14px;font-size:15px;margin:4px 0}
 .btn.danger{border-color:#ff99a8;background:linear-gradient(180deg,#ff758c,#d62246 50%,#9b1430 51%,#d62246);box-shadow:0 4px 12px #d6224655,inset 0 1px 2px #fffb}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}

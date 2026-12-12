@@ -76,11 +76,11 @@ const getPrefs = () => {
   if (_prefsCache) return _prefsCache;
   try {
     const raw = JSON.parse(localStorage.getItem("prefs") || "{}");
-    _prefsCache = Object.assign({ work: 0, rest: 10, cues: true, voice: "auto", byCat: {}, skip: [] }, raw, {
+    _prefsCache = Object.assign({ work: 0, rest: 10, cues: true, vol: 1, byCat: {}, skip: [] }, raw, {
       byCat: raw.byCat || {},
       skip: Array.isArray(raw.skip) ? raw.skip : [],
     });
-  } catch (e) { _prefsCache = { work: 0, rest: 10, cues: true, voice: "auto", byCat: {}, skip: [] }; }
+  } catch (e) { _prefsCache = { work: 0, rest: 10, cues: true, vol: 1, byCat: {}, skip: [] }; }
   return _prefsCache;
 };
 const setPrefs = (p) => {

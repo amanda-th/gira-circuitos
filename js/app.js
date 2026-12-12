@@ -32,13 +32,6 @@ const THEMES = [
 const setTheme = (id) => { document.documentElement.dataset.theme = id; localStorage.setItem("theme", id); };
 const WORK_OPTS = [0, 25, 30, 35, 40, 45, 50, 60];
 const REST_OPTS = [5, 10, 15, 20, 30];
-const VOICE_OPTS = [
-  { id: "auto", label: "padrão" },
-  { id: "f1", label: "feminina 1" },
-  { id: "m1", label: "masculina 1" },
-  { id: "f2", label: "feminina 2" },
-  { id: "m2", label: "masculina 2" },
-];
 
 function settingsSheet() {
   let savedTheme = document.documentElement.dataset.theme || "lagoa";
@@ -73,8 +66,10 @@ function settingsSheet() {
         <input type="checkbox" id="ccues" ${p.cues !== false ? "checked" : ""}>
         <i></i>
       </label>
-      <label class="cfg-lbl">voz da narração <small>(toque para ouvir)</small></label>
-      <div class="cfg-pills" id="cvoice"></div>
+      <div class="cfg-vol">
+        <div class="cfg-vol-top"><label class="cfg-lbl" for="cvol">volume da voz</label><span id="cvolv">${Math.round((p.vol ?? 1) * 100)}%</span></div>
+        <input type="range" id="cvol" min="0" max="100" step="5" value="${Math.round((p.vol ?? 1) * 100)}">
+      </div>
     </div>
     <div class="cfg-sec">
       <h3>${ic("dumbbell")} ainda não consigo fazer <small>(troca por progressões)</small></h3>
@@ -178,19 +173,17 @@ function settingsSheet() {
 
   bg.querySelector("#ccues").onchange = (e) => setPrefs({ cues: e.target.checked });
 
-  const vBox = bg.querySelector("#cvoice");
-  VOICE_OPTS.forEach((v) => {
-    const b = document.createElement("button");
-    b.className = "cfg-pill" + ((p.voice || "auto") === v.id ? " on" : "");
-    b.textContent = v.label;
-    b.onclick = () => {
-      setPrefs({ voice: v.id });
-      vBox.querySelectorAll(".cfg-pill").forEach((x) => x.classList.remove("on"));
-      b.classList.add("on");
-      say("olá, vamos treinar!");
-    };
-    vBox.appendChild(b);
-  });
+  const volIn = bg.querySelector("#cvol");
+  const volLbl = bg.querySelector("#cvolv");
+  volIn.oninput = () => {
+    const pct = Number(volIn.value);
+    volLbl.textContent = pct === 0 ? "mudo" : pct + "%";
+    setPrefs({ vol: pct / 100 });
+  };
+  volIn.onchange = () => {
+    if (Number(volIn.value) > 0) say("volume ajustado");
+  };
+  if (Number(volIn.value) === 0) volLbl.textContent = "mudo";
 
   const sBox = bg.querySelector("#cskip");
   const sHint = bg.querySelector("#cskiphint");
@@ -577,37 +570,14 @@ function beep(f = 880, d = 0.12) {
     suspendTimer = setTimeout(() => { try { if (actx?.state === "running") actx.suspend(); } catch (e) {} }, (d + 0.25) * 1000);
   } catch (e) {}
 }
-let cachedVoices = [];
-const loadVoices = () => { try { cachedVoices = speechSynthesis.getVoices() || []; } catch (e) {} };
-loadVoices();
-try { speechSynthesis.addEventListener?.("voiceschanged", loadVoices); } catch (e) {}
-
-function pickVoice(prefId) {
-  if (!cachedVoices.length) loadVoices();
-  const pt = cachedVoices.filter((v) => /^pt/i.test(v.lang));
-  const br = pt.filter((v) => /pt[-_]br/i.test(v.lang));
-  const pool = br.length ? br : pt;
-  const isMale = (v) => /antonio|daniel|felipe|fabio|humberto|julio|nicolau|valerio|duarte|tiago|ricardo|donato|male|masculin/i.test(v.name);
-  const isFem = (v) => /francisca|maria|thalita|luciana|joana|heloisa|raquel|vitoria|camila|fernanda|yara|elza|leila|leticia|manuela|brenda|giovanna|female|feminin/i.test(v.name);
-  const males = pool.filter(isMale);
-  const fems = pool.filter((v) => isFem(v) || (!isMale(v) && /google/i.test(v.name)));
-  const fallback = pool[0] || null;
-  if (prefId === "f1") return { voice: fems[0] || fallback, pitch: fems[0] ? 1.02 : 1.12, rate: 1.0 };
-  if (prefId === "f2") return { voice: fems[1] || fems[0] || fallback, pitch: fems[1] ? 1.04 : 1.24, rate: 1.05 };
-  if (prefId === "m1") return { voice: males[0] || fallback, pitch: males[0] ? 0.98 : 0.76, rate: 0.98 };
-  if (prefId === "m2") return { voice: males[1] || males[0] || fallback, pitch: males[1] ? 0.92 : 0.64, rate: 0.94 };
-  return { voice: fallback, pitch: 1.0, rate: 1.0 };
-}
-
 function say(t) {
   try {
+    const vol = getPrefs().vol ?? 1;
     speechSynthesis.cancel();
+    if (vol <= 0) return;
     const u = new SpeechSynthesisUtterance(t);
     u.lang = "pt-BR";
-    const chosen = pickVoice(getPrefs().voice || "auto");
-    if (chosen.voice) u.voice = chosen.voice;
-    u.pitch = chosen.pitch;
-    u.rate = chosen.rate;
+    u.volume = Math.max(0, Math.min(1, vol));
     speechSynthesis.speak(u);
   } catch (e) {}
 }
