@@ -91,6 +91,8 @@ circuitos/
     cloud.js                    # integração firebase auth e firestore
     exercises.js                # catálogo de exercícios, animações e dicas
     workouts.js                 # definição dos treinos e cálculo de tempo e kcal
+    vendor/
+      body-muscles.umd.min.js   # biblioteca de mapa muscular anatômico (apache 2.0)
   tools/
     debug.html                  # visualizador de frames de todas as animações
 ```
@@ -125,3 +127,7 @@ o aplicativo funciona normalmente sem firebase salvando o histórico no navegado
 5. em **authentication → settings → authorized domains**, adicione o domínio onde o site está hospedado (ex.: `amanda-th.github.io` para github pages, ou `127.0.0.1` se usar live server).
 
 > **segurança**: as chaves em `config/firebase-config.js` são identificadores públicos do sdk web. a proteção dos dados é garantida pelas regras em `firebase/firestore.rules`, que isolam cada usuário ao próprio histórico (`users/{uid}/history`) com validação estrita de campos e limites. nunca suba chaves privadas de *service account* ou arquivos `.env`.
+
+## créditos
+
+* **[body-muscles](https://github.com/vulovix/body-muscles)** ([documentação](https://vulovix.github.io/body-muscles/)) criado por **vulovix**, distribuído sob licença **apache 2.0**, utilizado para renderizar o mapa muscular anatômico na ficha dos exercícios.

@@ -475,11 +475,11 @@ function figure(id, fixedK) {
 }
 (function loop(now) {
   if (!document.hidden) {
-    const modalOpen = Boolean(document.querySelector(".sheet-bg"));
+    const modal = document.querySelector(".sheet-bg");
     const player = document.getElementById("player");
     live.forEach((o) => {
       if (!o.svg.isConnected) { visObs?.unobserve(o.svg); live.delete(o); }
-      else if (o.vis && !modalOpen && (!player || player.contains(o.svg))) o.tick(now);
+      else if (o.vis && (!modal || modal.contains(o.svg)) && (!player || player.contains(o.svg))) o.tick(now);
     });
   }
   requestAnimationFrame(loop);
@@ -501,7 +501,28 @@ function flipCard(id, cls = "", caption = true) {
 function thumb(id) { const d = document.createElement("div"); d.className = "thumb"; d.appendChild(figure(id).svg); return d; }
 
 // ---------- telas ----------
-let selCat = "todos";
+let selCat = "todos", catMuscle = "todos", catQuery = "";
+const MUSCLE_FILTERS = [
+  { id: "todos", label: "todos" },
+  { id: "quadriceps", label: "quadríceps", re: /quadríceps|pernas|coxas/i },
+  { id: "posterior", label: "posterior", re: /posterior/i },
+  { id: "gluteos", label: "glúteos", re: /glúteo/i },
+  { id: "adutores", label: "adutores", re: /adutor|interior da coxa/i },
+  { id: "abdutores", label: "abdutores", re: /abdutor|lateral da coxa|glúteo médio/i },
+  { id: "superiores", label: "peito e braços", re: /peito|tríceps|ombros|braços/i },
+  { id: "costas", label: "costas", re: /costas|coluna|lombar/i },
+  { id: "core", label: "abdômen e core", re: /abdômen|core|oblíquos/i },
+  { id: "cardio", label: "cardio", re: /cardio|corpo todo/i },
+  { id: "alongamentos", label: "alongamentos", fn: (ex) => Boolean(ex.stretch) },
+];
+const normTxt = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const matchMuscle = (ex, filter) => {
+  if (filter.id === "todos") return true;
+  if (filter.fn) return filter.fn(ex);
+  const txt = [ex.muscles, ...(ex.primary || []), ...(ex.secondary || [])].join(" ");
+  return filter.re.test(txt);
+};
+
 function home() {
   curView = "home";
   const hist = store.get();
@@ -516,9 +537,12 @@ function home() {
   <div class="top-acts">${accBtn}<button class="iconbtn" id="cfg" aria-label="configurações">${ic("settings")}</button></div></div>
   <div class="stats"><div class="stat glass"><b>${week.length}</b><span>na semana</span></div>
   <div class="stat glass"><b>${mins}</b><span>minutos</span></div><div class="stat glass"><b>${kcals}</b><span>kcal</span></div><div class="stat glass"><b>${hist.length}</b><span>total</span></div></div>
-  <div class="chips" id="chips"></div><h2>treinos</h2><div id="list"></div>`;
+  <div class="chips" id="chips"></div>
+  <div class="sec-hd"><h2>treinos</h2><button class="cat-link" id="catbtn">${ic("list")} catálogo de exercícios</button></div>
+  <div id="list"></div>`;
   document.getElementById("acc").onclick = accountSheet;
   document.getElementById("cfg").onclick = settingsSheet;
+  document.getElementById("catbtn").onclick = () => catalog();
   const chips = document.getElementById("chips");
   CATEGORIES.forEach((c) => {
     const b = document.createElement("button");
@@ -537,6 +561,225 @@ function home() {
     const g = document.createElement("div"); g.className = "go"; g.innerHTML = ic("chevron"); c.appendChild(g);
     c.onclick = () => detail(w); list.appendChild(c);
   });
+}
+
+function catalog() {
+  curView = "catalog";
+  const baseEx = Object.entries(EXERCISES).filter(([, ex]) => !ex.side);
+  $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
+  <div class="hero" style="--h:179"><h1>catálogo de exercícios</h1>
+  <p><span id="catcount"></span><span>${ic("dumbbell")} peso corporal e improviso em casa</span></p></div>
+  <input type="search" class="cat-search" id="catq" placeholder="buscar exercício ou músculo..." value="${catQuery.replace(/"/g, "&quot;")}">
+  <div class="chips" id="mchips"></div>
+  <div class="cat-grid" id="catlist"></div>`;
+  $app.querySelector(".back").onclick = home;
+
+  const chips = document.getElementById("mchips");
+  const qEl = document.getElementById("catq");
+  const listEl = document.getElementById("catlist");
+  const countEl = document.getElementById("catcount");
+
+  const renderList = () => {
+    const flt = MUSCLE_FILTERS.find((m) => m.id === catMuscle) || MUSCLE_FILTERS[0];
+    const q = normTxt(catQuery.trim());
+    const items = baseEx.filter(([, ex]) => {
+      if (!matchMuscle(ex, flt)) return false;
+      if (!q) return true;
+      return normTxt([ex.name, ex.muscles, ex.equip, ...(ex.primary || []), ...(ex.secondary || [])].join(" ")).includes(q);
+    });
+    countEl.innerHTML = `${ic("list")} ${items.length} de ${baseEx.length} exercícios`;
+    listEl.innerHTML = "";
+    if (!items.length) {
+      listEl.innerHTML = `<p class="cat-empty">nenhum exercício encontrado com esse filtro.</p>`;
+      return;
+    }
+    items.forEach(([id, ex]) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "ex-card glass";
+      card.appendChild(thumb(id));
+      const meta = document.createElement("div");
+      meta.className = "ex-card-txt";
+      meta.innerHTML = `<b>${ex.name}</b><span>${ex.muscles}</span>`;
+      card.appendChild(meta);
+      card.onclick = () => exerciseModal(id);
+      listEl.appendChild(card);
+    });
+  };
+
+  MUSCLE_FILTERS.forEach((m) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (m.id === catMuscle ? " on" : "");
+    b.textContent = m.label;
+    b.onclick = () => {
+      catMuscle = m.id;
+      chips.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      renderList();
+    };
+    chips.appendChild(b);
+  });
+  chips.querySelector(".on")?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
+  qEl.oninput = () => { catQuery = qEl.value; renderList(); };
+  renderList();
+}
+
+function getMuscleRegions(ex) {
+  const pri = new Set(), sec = new Set();
+  const mapToken = (tok, target) => {
+    const s = normTxt(tok);
+    if (!s) return;
+    if (s.includes("gluteo medio")) { target.add("abdutores"); target.add("gluteos"); return; }
+    if (s.includes("gluteo")) target.add("gluteos");
+    if (s.includes("posterior")) target.add("posterior");
+    if (s.includes("quadriceps") || s.includes("frente da coxa")) target.add("quadriceps");
+    if (s.includes("adutor") || s.includes("interior da coxa")) target.add("adutores");
+    if (s.includes("abdutor") || s.includes("lateral da coxa")) target.add("abdutores");
+    if (s.includes("panturrilha")) target.add("panturrilha");
+    if ((s.includes("perna") || s.includes("coxa")) && !s.includes("posterior") && !s.includes("frente da coxa") && !s.includes("interior da coxa") && !s.includes("lateral da coxa")) {
+      target.add("quadriceps"); target.add("posterior");
+    }
+    if (s.includes("quadril")) { target.add("gluteos"); target.add("abdutores"); }
+    if (s.includes("peito")) target.add("peito");
+    if (s.includes("triceps")) target.add("triceps");
+    if (s.includes("ombro")) target.add("ombros");
+    if (s.includes("braco")) { target.add("ombros"); target.add("triceps"); }
+    if (s.includes("costa")) target.add("costas");
+    if (s.includes("lombar") || s.includes("coluna")) target.add("lombar");
+    if (s.includes("obliquo")) target.add("obliquos");
+    if (s.includes("abdomen")) target.add("abdomen");
+    if (s.includes("core") || s.includes("tronco")) { target.add("abdomen"); target.add("obliquos"); }
+    if (s.includes("corpo todo")) {
+      ["quadriceps", "gluteos", "abdomen", "ombros", "costas"].forEach((r) => target.add(r));
+    }
+  };
+
+  if (ex.primary?.length) ex.primary.forEach((m) => mapToken(m, pri));
+  if (ex.secondary?.length) ex.secondary.forEach((m) => mapToken(m, sec));
+  if (!pri.size && ex.muscles) {
+    const raw = normTxt(ex.muscles);
+    const parts = raw.split(/\s*(?:,| e )\s*/);
+    parts.forEach((p, idx) => {
+      if (p.includes("cardio") || p.includes("mobilidade")) return;
+      mapToken(p, idx === 0 || parts.length <= 2 ? pri : sec);
+    });
+    if (raw.includes("cardio")) {
+      if (!pri.size) { pri.add("quadriceps"); pri.add("panturrilha"); }
+      else { sec.add("quadriceps"); sec.add("panturrilha"); }
+    }
+  }
+  if (!pri.size) pri.add("abdomen");
+  for (const r of pri) sec.delete(r);
+  return { pri, sec };
+}
+
+const BM_REGIONS = {
+  ombros: ["shoulder-front-left", "shoulder-front-right", "shoulder-side-left", "shoulder-side-right", "deltoid-rear-left", "deltoid-rear-right"],
+  peito: ["chest-upper-left", "chest-upper-right", "chest-lower-left", "chest-lower-right"],
+  triceps: ["triceps-long-left", "triceps-long-right", "triceps-lateral-left", "triceps-lateral-right"],
+  costas: ["lats-upper-left", "lats-upper-right", "lats-mid-left", "lats-mid-right", "lats-lower-left", "lats-lower-right", "traps-mid-left", "traps-mid-right", "traps-lower-left", "traps-lower-right"],
+  lombar: ["lower-back-erectors-left", "lower-back-erectors-right", "lower-back-ql-left", "lower-back-ql-right"],
+  abdomen: ["abs-upper-left", "abs-upper-right", "abs-lower-left", "abs-lower-right"],
+  obliquos: ["obliques-left", "obliques-right", "serratus-anterior-left", "serratus-anterior-right"],
+  gluteos: ["gluteus-maximus-left", "gluteus-maximus-right"],
+  abdutores: ["gluteus-medius-left", "gluteus-medius-right"],
+  quadriceps: ["quads-left", "quads-right"],
+  posterior: ["hamstrings-medial-left", "hamstrings-medial-right", "hamstrings-lateral-left", "hamstrings-lateral-right"],
+  adutores: ["adductors-left", "adductors-right"],
+  panturrilha: ["calves-gastroc-medial-left", "calves-gastroc-medial-right", "calves-gastroc-lateral-left", "calves-gastroc-lateral-right", "calves-soleus-left", "calves-soleus-right"],
+};
+
+function buildBodyState(ex) {
+  const { pri, sec } = getMuscleRegions(ex);
+  const state = {};
+  for (const r of sec) (BM_REGIONS[r] || []).forEach((id) => { state[id] = { intensity: 4, selected: false }; });
+  for (const r of pri) (BM_REGIONS[r] || []).forEach((id) => { state[id] = { intensity: 8, selected: true }; });
+  return { state, hasSec: sec.size > 0 };
+}
+
+function mountMuscleMap(host, ex) {
+  if (!host || typeof BodyMuscles === "undefined") return () => {};
+  const { state, hasSec } = buildBodyState(ex);
+  host.innerHTML = `<div class="mmap-grid">
+      <div class="mmap-col"><div class="mmap-slot"></div><span class="mmap-lbl">frente</span></div>
+      <div class="mmap-col"><div class="mmap-slot"></div><span class="mmap-lbl">costas</span></div>
+    </div>
+    <div class="mmap-leg"><span><i class="dot pri"></i>principal</span>${hasSec ? `<span><i class="dot sec"></i>secundário</span>` : ""}</div>
+    <div class="mmap-credit">mapa anatômico: <a href="https://github.com/vulovix/body-muscles" target="_blank" rel="noopener">body-muscles</a> (vulovix)</div>`;
+  const slots = host.querySelectorAll(".mmap-slot");
+  const { BodyChart, ViewSide } = BodyMuscles;
+  const front = new BodyChart(slots[0], { view: ViewSide.FRONT, bodyState: state, enableTransitions: false, showViewLabel: false, ariaLabel: "mapa muscular frente" });
+  const back = new BodyChart(slots[1], { view: ViewSide.BACK, bodyState: state, enableTransitions: false, showViewLabel: false, ariaLabel: "mapa muscular costas" });
+  return () => { front.destroy(); back.destroy(); };
+}
+
+function exerciseModal(id) {
+  const ex = EXERCISES[id];
+  if (!ex) return;
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  const usedIn = WORKOUTS.filter((w) => w.ex.some((x) => x === id || x === id + "_r" || x === id + "_l"));
+  const prim = ex.primary?.length ? ex.primary.join(", ") : ex.muscles;
+  const sec = ex.secondary?.length ? ex.secondary.join(", ") : "";
+  const cuesHtml = (ex.cues || []).map((c) => `<li>${c}</li>`).join("");
+  const photoHtml = ex.img
+    ? `<div class="ex-photo" style="display:none"><img class="a" src="assets/img/${ex.img}_0.jpg" alt="" loading="lazy"><img class="b" src="assets/img/${ex.img}_1.jpg" alt="" loading="lazy"></div>`
+    : "";
+
+  bg.innerHTML = `<div class="sheet ex-modal">
+    <div class="cfg-top"><h2>${ex.name}</h2><button class="cfg-x" id="exx" aria-label="fechar">${ic("x")}</button></div>
+    <div class="ex-body">
+      <div class="ex-vis">
+        <div class="ex-stage" id="exstage">${photoHtml}</div>
+        ${ex.img ? `<div class="ex-tabs"><button type="button" class="cfg-pill on" data-v="anim">animação</button><button type="button" class="cfg-pill" data-v="photo">foto</button></div>` : ""}
+        <div class="mmap" id="exmmap"></div>
+      </div>
+      <div class="ex-info">
+        <div class="ex-tags">
+          <span class="ex-tag main">${ic("target")} ${prim}</span>
+          ${sec ? `<span class="ex-tag">${sec}</span>` : ""}
+          <span class="ex-tag">${ic(ex.equip ? "chair" : "dumbbell")} ${ex.equip ? "usa: " + ex.equip : "só peso do corpo"}</span>
+        </div>
+        <div class="ex-sec"><h3>como fazer</h3><p>${ex.tip}</p></div>
+        ${cuesHtml ? `<div class="ex-sec"><h3>execução passo a passo</h3><ol class="ex-steps">${cuesHtml}</ol></div>` : ""}
+        ${usedIn.length ? `<div class="ex-sec"><h3>presente nos treinos</h3><div class="ex-workouts" id="exws"></div></div>` : ""}
+      </div>
+    </div>
+  </div>`;
+
+  const stage = bg.querySelector("#exstage");
+  const svgEl = figure(id).svg;
+  stage.insertBefore(svgEl, stage.firstChild);
+  const cleanupMap = mountMuscleMap(bg.querySelector("#exmmap"), ex);
+  const close = () => { cleanupMap(); bg.remove(); };
+
+  if (ex.img) {
+    const photoEl = stage.querySelector(".ex-photo");
+    const tabs = bg.querySelectorAll(".ex-tabs .cfg-pill");
+    tabs.forEach((btn) => {
+      btn.onclick = () => {
+        const showPhoto = btn.dataset.v === "photo";
+        svgEl.style.display = showPhoto ? "none" : "";
+        photoEl.style.display = showPhoto ? "" : "none";
+        tabs.forEach((x) => x.classList.toggle("on", x === btn));
+      };
+    });
+  }
+
+  const wsEl = bg.querySelector("#exws");
+  if (wsEl) {
+    usedIn.forEach((w) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cfg-pill";
+      b.textContent = w.title;
+      b.onclick = () => { close(); detail(w); };
+      wsEl.appendChild(b);
+    });
+  }
+
+  bg.querySelector("#exx").onclick = close;
+  bg.onclick = (e) => { if (e.target === bg) close(); };
+  document.body.appendChild(bg);
 }
 
 function detail(w) {
