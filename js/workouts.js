@@ -36,11 +36,13 @@ const WORKOUTS = [
     ex: ["closepush","kneepush","pushup","climbers","birddog","superman"] },
   // inferiores
   { id: "i1", cat: "inferiores", title: "glúteos e pernas", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 10, hue: 348, post: "p2",
-    ex: ["squat","bridge","donkey_r","donkey_l","lunge_r","lunge_l","singlebridge_r","singlebridge_l","jumpsquat"] },
+    ex: ["squat","sumosquat","goodmorning","bridge","donkey_r","donkey_l","lunge_r","lunge_l","singlebridge_r","singlebridge_l","jumpsquat"] },
   { id: "i2", cat: "inferiores", title: "glúteos", level: "iniciante", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 330, post: "p2",
-    ex: ["bridge","donkey_r","donkey_l","squat","lunge_r","lunge_l","singlebridge_r","singlebridge_l","superman"] },
+    ex: ["bridge","clamshell_r","clamshell_l","donkey_r","donkey_l","squat","lunge_r","lunge_l","singlebridge_r","singlebridge_l","superman"] },
   { id: "i3", cat: "inferiores", title: "agachamentos", level: "intermediário", work: 40, rest: 10, rounds: 4, roundRest: 10, hue: 10, post: "p2", equip: "livro, cadeira e parede",
     ex: ["squat","squatbook","jumpsquat","wallsit","bulgarian_r","bulgarian_l"] },
+  { id: "i4", cat: "inferiores", title: "posterior, adutor e abdutor", level: "intermediário", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 340, post: "p2",
+    ex: ["sumosquat","goodmorning","singlerdl_r","singlerdl_l","bridgewalk","sidelyingraise_r","sidelyingraise_l","innerthighraise_r","innerthighraise_l"] },
   // cardio
   { id: "k1", cat: "cardio", title: "cardio intenso", level: "avançado", work: 45, rest: 10, rounds: 3, roundRest: 10, hue: 10, post: "p1",
     ex: ["highknees","buttkick","jumpsquat","starjump","climbers","kneetuck","burpee"] },
