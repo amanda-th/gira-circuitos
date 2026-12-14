@@ -348,6 +348,7 @@ const ICONS = {
   chair: '<rect x="5" y="3" width="3.2" height="18" rx="1.4" fill="currentColor"/><rect x="5" y="11.5" width="14" height="3.2" rx="1.4" fill="currentColor"/><rect x="15.8" y="12.5" width="3.2" height="8.5" rx="1.4" fill="currentColor"/><rect x="5" y="6" width="9" height="3" rx="1.4" fill="currentColor"/>',
   palette: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2C6.5 2.2 2.2 6.5 2.2 12s4.3 9.8 9.8 9.8c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.3-2.3 5.3-5.2 0-4.9-4.5-8.6-10-8.6zM7.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm4.7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.7 3.7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/>',
   settings: '<path fill="currentColor" fill-rule="evenodd" d="M10.4 2.2h3.2l.6 2.3a7.8 7.8 0 0 1 1.9.8l2-1.2 2.3 2.3-1.2 2a7.8 7.8 0 0 1 .8 1.9l2.3.6v3.2l-2.3.6a7.8 7.8 0 0 1-.8 1.9l1.2 2-2.3 2.3-2-1.2a7.8 7.8 0 0 1-1.9.8l-.6 2.3h-3.2l-.6-2.3a7.8 7.8 0 0 1-1.9-.8l-2 1.2-2.3-2.3 1.2-2a7.8 7.8 0 0 1-.8-1.9l-2.3-.6v-3.2l2.3-.6a7.8 7.8 0 0 1 .8-1.9l-1.2-2 2.3-2.3 2 1.2a7.8 7.8 0 0 1 1.9-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 1 0 0-7.2z"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -689,18 +690,96 @@ const BM_REGIONS = {
   panturrilha: ["calves-gastroc-medial-left", "calves-gastroc-medial-right", "calves-gastroc-lateral-left", "calves-gastroc-lateral-right", "calves-soleus-left", "calves-soleus-right"],
 };
 
+const BM_PT = {
+  "shoulder-front": "ombro anterior", "shoulder-side": "ombro lateral", "deltoid-rear": "ombro posterior",
+  traps: "trapézio", chest: "peitoral", biceps: "bíceps", triceps: "tríceps", forearm: "antebraço",
+  lats: "dorsal", "lower-back": "lombar", abs: "abdômen", obliques: "oblíquos",
+  "serratus-anterior": "serrátil", gluteus: "glúteo", "gluteus-maximus": "glúteo máximo",
+  "gluteus-medius": "glúteo médio", "hip-flexor": "flexor do quadril", quads: "quadríceps",
+  hamstrings: "posterior de coxa", adductors: "adutores", calves: "panturrilha", "tibialis-anterior": "tibial",
+  neck: "pescoço", nape: "nuca", spine: "coluna",
+};
+
+function bmNamePt(id) {
+  if (!id || typeof BodyMuscles === "undefined") return "";
+  const m = BodyMuscles.MUSCLE_MAP?.[id];
+  const side = BodyMuscles.extractMuscleSide(id);
+  const sidePt = side === "left" ? "esquerdo" : side === "right" ? "direito" : "";
+  const grp = BodyMuscles.extractMuscleGroup(id);
+  const hit = Object.keys(BM_PT).sort((a, b) => b.length - a.length).find((k) => id.startsWith(k) || grp === k);
+  const base = hit ? BM_PT[hit] : (m?.name || grp).toLowerCase();
+  return sidePt ? `${base} (${sidePt})` : base;
+}
+
 function buildBodyState(ex) {
   const { pri, sec } = getMuscleRegions(ex);
   const state = {};
   for (const r of sec) (BM_REGIONS[r] || []).forEach((id) => { state[id] = { intensity: 4, selected: false }; });
-  for (const r of pri) (BM_REGIONS[r] || []).forEach((id) => { state[id] = { intensity: 8, selected: true }; });
+  for (const r of pri) (BM_REGIONS[r] || []).forEach((id) => { state[id] = { intensity: 8, selected: false }; });
   return { state, hasSec: sec.size > 0 };
+}
+
+function openMuscleZoom(ex) {
+  if (typeof BodyMuscles === "undefined") return;
+  const { BodyChart, ViewSide } = BodyMuscles;
+  const { state, hasSec } = buildBodyState(ex);
+  const zbg = document.createElement("div"); zbg.className = "sheet-bg mmap-zoom-bg";
+  let viewMode = window.innerWidth >= 560 ? "both" : "front";
+  let charts = [];
+
+  zbg.innerHTML = `<div class="sheet mmap-zoom">
+    <div class="cfg-top"><h2>${ex.name}</h2><button class="cfg-x" id="mzclose" aria-label="fechar">${ic("x")}</button></div>
+    <div class="ex-tabs mmap-zoom-bar">
+      <button type="button" class="cfg-pill" data-m="both">ambos</button>
+      <button type="button" class="cfg-pill" data-m="front">frente</button>
+      <button type="button" class="cfg-pill" data-m="back">costas</button>
+    </div>
+    <div class="mmap-zoom-grid" id="mzgrid"></div>
+    <div class="mmap-tip" id="mztip">toque ou passe o mouse sobre um músculo</div>
+    <div class="mmap-leg"><span><i class="dot pri"></i>principal</span>${hasSec ? `<span><i class="dot sec"></i>secundário</span>` : ""}</div>
+    <div class="mmap-credit">mapa anatômico: <a href="https://github.com/vulovix/body-muscles" target="_blank" rel="noopener">body-muscles</a> (vulovix)</div>
+  </div>`;
+
+  const grid = zbg.querySelector("#mzgrid");
+  const tip = zbg.querySelector("#mztip");
+  const tabs = zbg.querySelectorAll(".mmap-zoom-bar .cfg-pill");
+  const destroyCharts = () => { charts.forEach((c) => c.destroy()); charts = []; };
+
+  const render = () => {
+    destroyCharts();
+    tabs.forEach((b) => b.classList.toggle("on", b.dataset.m === viewMode));
+    grid.classList.toggle("single", viewMode !== "both");
+    const views = viewMode === "both"
+      ? [[ViewSide.FRONT, "frente"], [ViewSide.BACK, "costas"]]
+      : [viewMode === "front" ? [ViewSide.FRONT, "frente"] : [ViewSide.BACK, "costas"]];
+    grid.innerHTML = views.map(([, lbl]) => `<div class="mmap-col"><div class="mmap-slot"></div><span class="mmap-lbl">${lbl}</span></div>`).join("");
+    const slots = grid.querySelectorAll(".mmap-slot");
+    views.forEach(([v, lbl], i) => {
+      charts.push(new BodyChart(slots[i], {
+        view: v, bodyState: state, enableTransitions: false, showViewLabel: false,
+        ariaLabel: `mapa muscular ${lbl}`,
+        onMuscleHover: (id) => { tip.textContent = id ? bmNamePt(id) : "toque ou passe o mouse sobre um músculo"; },
+        onMuscleClick: (id) => { if (id) tip.textContent = bmNamePt(id); },
+      }));
+    });
+  };
+
+  tabs.forEach((b) => { b.onclick = () => { viewMode = b.dataset.m; render(); }; });
+  const closeZoom = () => { destroyCharts(); zbg.remove(); };
+  zbg.querySelector("#mzclose").onclick = closeZoom;
+  zbg.onclick = (e) => { if (e.target === zbg) closeZoom(); };
+  document.body.appendChild(zbg);
+  render();
 }
 
 function mountMuscleMap(host, ex) {
   if (!host || typeof BodyMuscles === "undefined") return () => {};
   const { state, hasSec } = buildBodyState(ex);
-  host.innerHTML = `<div class="mmap-grid">
+  host.innerHTML = `<div class="mmap-top">
+      <span class="mmap-ttl">músculos</span>
+      <button type="button" class="mmap-exp" id="exmexp">${ic("expand")} ampliar</button>
+    </div>
+    <div class="mmap-grid">
       <div class="mmap-col"><div class="mmap-slot"></div><span class="mmap-lbl">frente</span></div>
       <div class="mmap-col"><div class="mmap-slot"></div><span class="mmap-lbl">costas</span></div>
     </div>
@@ -710,6 +789,7 @@ function mountMuscleMap(host, ex) {
   const { BodyChart, ViewSide } = BodyMuscles;
   const front = new BodyChart(slots[0], { view: ViewSide.FRONT, bodyState: state, enableTransitions: false, showViewLabel: false, ariaLabel: "mapa muscular frente" });
   const back = new BodyChart(slots[1], { view: ViewSide.BACK, bodyState: state, enableTransitions: false, showViewLabel: false, ariaLabel: "mapa muscular costas" });
+  host.querySelector("#exmexp").onclick = () => openMuscleZoom(ex);
   return () => { front.destroy(); back.destroy(); };
 }
 
@@ -731,7 +811,6 @@ function exerciseModal(id) {
       <div class="ex-vis">
         <div class="ex-stage" id="exstage">${photoHtml}</div>
         ${ex.img ? `<div class="ex-tabs"><button type="button" class="cfg-pill on" data-v="anim">animação</button><button type="button" class="cfg-pill" data-v="photo">foto</button></div>` : ""}
-        <div class="mmap" id="exmmap"></div>
       </div>
       <div class="ex-info">
         <div class="ex-tags">
@@ -743,6 +822,7 @@ function exerciseModal(id) {
         ${cuesHtml ? `<div class="ex-sec"><h3>execução passo a passo</h3><ol class="ex-steps">${cuesHtml}</ol></div>` : ""}
         ${usedIn.length ? `<div class="ex-sec"><h3>presente nos treinos</h3><div class="ex-workouts" id="exws"></div></div>` : ""}
       </div>
+      <div class="mmap" id="exmmap"></div>
     </div>
   </div>`;
 

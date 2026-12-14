@@ -272,12 +272,19 @@ svg.anim .wall{stroke-width:3}
 .ex-sec p{font-size:14px;line-height:1.45;opacity:.9}
 .ex-steps{padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.4;opacity:.9}
 .ex-workouts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.mmap{width:100%;max-width:280px;margin:6px auto 0;padding:12px 14px 10px;border-radius:16px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:var(--sh)}
-.mmap-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.mmap{width:100%;max-width:none;margin:0;padding:14px 16px 12px;border-radius:16px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:var(--sh)}
+.mmap-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.mmap-ttl{font:700 13px var(--f-head);color:var(--c2)}
+.mmap-exp{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:12px;font:600 12px var(--f-head);border:1px solid #fff;background:#fffc;color:var(--c5);cursor:pointer;box-shadow:0 2px 6px var(--sh)}
+.mmap-exp:active{transform:scale(.96)}
+.mmap-exp .ic{width:14px;height:14px}
+.mmap-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .mmap-col{display:flex;flex-direction:column;align-items:center;gap:4px}
-.mmap-slot{width:100%;max-width:120px}
-.mmap .body-chart-container{padding:0!important}
-.mmap .body-chart-svg{max-height:210px!important;max-width:100%!important;filter:drop-shadow(0 2px 6px rgba(15,23,42,.12))!important}
+.mmap-slot{width:100%;max-width:165px}
+.mmap .body-chart-container,.mmap-zoom .body-chart-container{padding:0!important}
+.mmap .body-chart-svg,.mmap-zoom .body-chart-svg{max-width:100%!important;filter:none!important}
+.mmap .body-chart-svg{max-height:300px!important}
+.mmap .body-chart-muscle,.mmap-zoom .body-chart-muscle{filter:none!important;shape-rendering:geometricPrecision;stroke:none!important;stroke-width:0!important}
 .mmap-lbl{font-size:10px;font-weight:700;color:var(--c5);opacity:.6;font-family:var(--f-head)}
 .mmap-leg{display:flex;justify-content:center;gap:14px;margin-top:6px;font-size:11px;font-weight:700;color:var(--c5);opacity:.8}
 .mmap-leg span{display:inline-flex;align-items:center;gap:5px}
@@ -286,6 +293,14 @@ svg.anim .wall{stroke-width:3}
 .dot.sec{background:#fb923c}
 .mmap-credit{margin-top:6px;text-align:center;font-size:10px;color:var(--c5);opacity:.6}
 .mmap-credit a{color:inherit;text-decoration:underline}
+.mmap-zoom-bg{z-index:60}
+.mmap-zoom{max-width:min(820px,95vw);max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.mmap-zoom-bar{display:flex;justify-content:center;gap:8px}
+.mmap-zoom-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;align-items:end;justify-items:center;padding:8px 0}
+.mmap-zoom-grid.single{grid-template-columns:1fr}
+.mmap-zoom .mmap-slot{width:100%;max-width:280px}
+.mmap-zoom .body-chart-svg{max-height:62vh!important}
+.mmap-tip{min-height:18px;text-align:center;font:600 13px var(--f-head);color:var(--c2)}
 .btn.sm{padding:11px 14px;font-size:15px;margin:4px 0}
 .btn.danger{border-color:#ff99a8;background:linear-gradient(180deg,#ff758c,#d62246 50%,#9b1430 51%,#d62246);box-shadow:0 4px 12px #d6224655,inset 0 1px 2px #fffb}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -351,8 +366,18 @@ svg.anim .wall{stroke-width:3}
   .ex-card .thumb{aspect-ratio:16/11}
   .ex-card-txt b{font-size:16px}
   .ex-card-txt span{font-size:12px}
-  .ex-modal{max-width:780px}
-  .ex-body{display:grid;grid-template-columns:minmax(240px,300px) 1fr;gap:24px;align-items:start}
+  .ex-modal{max-width:min(880px,94vw)}
+  .ex-body{display:grid;grid-template-columns:minmax(220px,260px) 1fr;gap:22px;align-items:start}
   .ex-stage{max-width:none}
-  .mmap{max-width:none}
+  .mmap{grid-column:1/-1;margin-top:0}
+  .mmap-slot{max-width:190px}
+  .mmap .body-chart-svg{max-height:360px!important}
+}
+
+@media (min-width:1020px){
+  .ex-modal{max-width:min(1140px,94vw)}
+  .ex-body{grid-template-columns:minmax(210px,250px) minmax(260px,1fr) minmax(320px,370px);gap:24px}
+  .mmap{grid-column:auto}
+  .mmap-slot{max-width:175px}
+  .mmap .body-chart-svg{max-height:390px!important}
 }
