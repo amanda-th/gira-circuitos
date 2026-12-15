@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="card">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+    <radialGradient id="bg" cx="22%" cy="16%" r="92%">
+      <stop offset="0%" stop-color="#d4f4dd"/>
+      <stop offset="42%" stop-color="#2ad0cd"/>
+      <stop offset="78%" stop-color="#17bebb"/>
+      <stop offset="100%" stop-color="#0e7c7b"/>
+    </radialGradient>
+    <linearGradient id="bgTopGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="38%" cy="26%" r="72%">
+      <stop offset="0%" stop-color="#ff85a1"/>
+      <stop offset="32%" stop-color="#e82c53"/>
+      <stop offset="68%" stop-color="#d62246"/>
+      <stop offset="100%" stop-color="#8b102c"/>
+    </radialGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.82"/>
+      <stop offset="65%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="rimBounce" cx="50%" cy="88%" r="55%">
+      <stop offset="0%" stop-color="#ffb3c4" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ffb3c4" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="orbShadow" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#094a4a" flood-opacity="0.45"/>
+    </filter>
+    <filter id="arrowShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#4b1d3f" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <ellipse cx="256" cy="40" rx="340" ry="180" fill="url(#bgTopGlow)"/>
+    <circle cx="98" cy="108" r="68" fill="#ffffff" fill-opacity="0.18"/>
+    <circle cx="422" cy="410" r="96" fill="#d4f4dd" fill-opacity="0.20"/>
+    <circle cx="408" cy="112" r="34" fill="#ffffff" fill-opacity="0.22"/>
+  </g>
+
+  <g filter="url(#orbShadow)">
+    <circle cx="256" cy="256" r="168" fill="url(#orb)"/>
+  </g>
+  <circle cx="256" cy="256" r="168" fill="url(#rimBounce)"/>
+  <circle cx="256" cy="256" r="165" fill="none" stroke="#ffffff" stroke-opacity="0.52" stroke-width="5"/>
+  <ellipse cx="256" cy="176" rx="126" ry="74" fill="url(#gloss)"/>
+
+  <g filter="url(#arrowShadow)">
+    <g id="arrow">
+      <path d="M193.7 212.4 A76 76 0 0 1 320.5 215.7" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round"/>
+      <polygon points="340.9,203.0 336.4,241.1 300.1,228.4" fill="#ffffff" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>
+    </g>
+    <use href="#arrow" transform="rotate(180 256 256)"/>
+  </g>
+</svg>

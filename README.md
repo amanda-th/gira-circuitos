@@ -77,8 +77,10 @@ todas as animações dos exercícios são geradas em tempo real em svg (cinemát
 ```text
 circuitos/
   index.html                    # página principal (entrada do github pages)
+  manifest.webmanifest          # manifesto pwa com ícones e tema
   firebase.json                 # configuração de auth e firestore rules
   assets/
+    icons/                      # favicon svg, ícones pwa e apple touch icon
     img/                        # fotos de referência dos exercícios
     readme/                     # prints e gif de demonstração do readme
   config/
