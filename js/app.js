@@ -382,25 +382,40 @@ const fk = (R, ang, a, b) => { const M = add(R, dirDown(ang[0], a)); return [R, 
 const unit = (v, def) => { const l = Math.hypot(v[0], v[1]); return l < 0.5 ? def : [v[0] / l, v[1] / l]; };
 
 // transforma um frame escrito à mão em alvos numéricos interpoláveis
-function prep(f) {
+function prep(f, isFront = false) {
   const hip = f.hip;
   const t = f.sh ? Math.atan2(f.sh[0] - hip[0], -(f.sh[1] - hip[1])) / RAD : (f.t || 0);
   const S = [hip[0] + Math.sin(t * RAD) * LEN.torso, hip[1] - Math.cos(t * RAD) * LEN.torso];
-  const arm = (hand, ang, ep) => hand
-    ? { J: ik(S, hand, LEN.ua, LEN.fa, ep || DEF_EP) }
-    : { J: fk(S, ang || [0, 0], LEN.ua, LEN.fa), ang: ang || [0, 0] };
-  const leg = (foot, ang, kp) => foot
-    ? { J: ik(hip, foot, LEN.th, LEN.sh, kp || DEF_KP) }
-    : { J: fk(hip, ang || [0, 0], LEN.th, LEN.sh), ang: ang || [0, 0] };
-  const na = arm(f.hand, f.a, f.ep);
-  const fa = f.fhand ? arm(f.fhand, null, f.fep || f.ep) : f.fa ? arm(null, f.fa) : na;
-  const nl = leg(f.foot, f.l, f.kp);
-  const fl = f.ffoot ? leg(f.ffoot, null, f.fkp || f.kp) : f.fl ? leg(null, f.fl) : nl;
+  const R = [Math.cos(t * RAD), Math.sin(t * RAD)];
+  const SR = isFront ? [S[0] + R[0] * 6.2, S[1] + R[1] * 6.2] : S;
+  const SL = isFront ? [S[0] - R[0] * 6.2, S[1] - R[1] * 6.2] : S;
+  const HR = isFront ? [hip[0] + R[0] * 4.0, hip[1] + R[1] * 4.0] : hip;
+  const HL = isFront ? [hip[0] - R[0] * 4.0, hip[1] - R[1] * 4.0] : hip;
+  const defNa = isFront ? [1, 0.3] : DEF_EP, defFa = isFront ? [-1, 0.3] : DEF_EP;
+  const defNl = isFront ? [1, 0] : DEF_KP, defFl = isFront ? [-1, 0] : DEF_KP;
+  const arm = (root, hand, ang, ep) => hand
+    ? { J: ik(root, hand, LEN.ua, LEN.fa, ep) }
+    : { J: fk(root, ang || [0, 0], LEN.ua, LEN.fa), ang: ang || [0, 0] };
+  const leg = (root, foot, ang, kp) => foot
+    ? { J: ik(root, foot, LEN.th, LEN.sh, kp) }
+    : { J: fk(root, ang || [0, 0], LEN.th, LEN.sh), ang: ang || [0, 0] };
+  const na = arm(SR, f.hand, f.a, f.ep || defNa);
+  const fa = f.fhand ? arm(SL, f.fhand, null, f.fep || f.ep || defFa)
+    : f.fa ? arm(SL, null, f.fa)
+    : isFront ? (f.hand ? arm(SL, [2 * hip[0] - f.hand[0], f.hand[1]], null, [-(f.ep || defNa)[0], (f.ep || defNa)[1]])
+      : arm(SL, null, f.a ? [-f.a[0], -f.a[1]] : [0, 0]))
+    : na;
+  const nl = leg(HR, f.foot, f.l, f.kp || defNl);
+  const fl = f.ffoot ? leg(HL, f.ffoot, null, f.fkp || f.kp || defFl)
+    : f.fl ? leg(HL, null, f.fl)
+    : isFront ? (f.foot ? leg(HL, [2 * hip[0] - f.foot[0], f.foot[1]], null, [-(f.kp || defNl)[0], (f.kp || defNl)[1]])
+      : leg(HL, null, f.l ? [-f.l[0], -f.l[1]] : [0, 0]))
+    : nl;
   const pack = (res, def) => {
     const J = res.J;
     return { T: J[2], ang: res.ang || null, pref: unit([J[1][0] - (J[0][0] + J[2][0]) / 2, J[1][1] - (J[0][1] + J[2][1]) / 2], def) };
   };
-  return { hip, t, hd: f.hd || 0, na: pack(na, DEF_EP), fa: pack(fa, DEF_EP), nl: pack(nl, DEF_KP), fl: pack(fl, DEF_KP) };
+  return { hip, t, hd: f.hd || 0, na: pack(na, defNa), fa: pack(fa, defFa), nl: pack(nl, defNl), fl: pack(fl, defFl) };
 }
 
 const live = new Set();
@@ -411,21 +426,51 @@ const visObs = typeof IntersectionObserver !== "undefined"
     }, { rootMargin: "80px" })
   : null;
 function figure(id, fixedK) {
-  const an = EXERCISES[id].anim, frames = an.frames.map(prep);
+  const ex = EXERCISES[id], an = ex.anim, isFront = (ex.view || an.view) === "front";
+  const frames = an.frames.map((fr) => prep(fr, isFront));
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 -24 100 124"); svg.setAttribute("class", "anim");
-  const mk = (tag, cls) => { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute("class", cls); svg.appendChild(e); return e; };
+  const rootEl = (isFront && an.flipX)
+    ? (() => { const g = document.createElementNS(NS, "g"); g.setAttribute("transform", "translate(100,0) scale(-1,1)"); svg.appendChild(g); return g; })()
+    : svg;
+  const mk = (tag, cls) => { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute("class", cls); rootEl.appendChild(e); return e; };
   const ground = mk("line", "ground"); ground.setAttribute("x1", 4); ground.setAttribute("x2", 96); ground.setAttribute("y1", 88); ground.setAttribute("y2", 88);
   const propBox = mk("rect", "prop"), wall = mk("line", "prop wall");
-  const farArm = mk("polyline", "armF"), farHand = mk("circle", "handF"), farLeg = mk("polyline", "legF"), farFoot = mk("line", "footF"),
-        torso = mk("line", "tor"), hip = mk("circle", "pelvis"),
-        nearLeg = mk("polyline", "legN"), nearFoot = mk("line", "footN"), neck = mk("line", "neck"),
-        bun = mk("circle", "hair"), head = mk("circle", "head"), nearArm = mk("polyline", "armN"), nearHand = mk("circle", "handN");
-  head.setAttribute("r", 6.5); bun.setAttribute("r", 4.2); hip.setAttribute("r", 6.5);
+  let farArm, farHand, farLeg, farFoot, torso, torsoPoly, pelvisBar, hip, nearLeg, nearFoot, neck, bun, head, nearArm, nearHand;
+  if (isFront) {
+    bun = mk("circle", "hair");
+    farLeg = mk("polyline", "legN"); nearLeg = mk("polyline", "legN");
+    farFoot = mk("line", "footN"); nearFoot = mk("line", "footN");
+    pelvisBar = mk("line", "pelvisF"); torsoPoly = mk("polygon", "torF");
+    if (an.armsBehindHead) {
+      farArm = mk("polyline", "armN"); nearArm = mk("polyline", "armN");
+      farHand = mk("circle", "handN"); nearHand = mk("circle", "handN");
+      neck = mk("line", "neck"); head = mk("circle", "head");
+    } else {
+      neck = mk("line", "neck"); head = mk("circle", "head");
+      farArm = mk("polyline", "armN"); nearArm = mk("polyline", "armN");
+      farHand = mk("circle", "handN"); nearHand = mk("circle", "handN");
+    }
+  } else {
+    farArm = mk("polyline", "armF"); farHand = mk("circle", "handF");
+    farLeg = mk("polyline", "legF"); farFoot = mk("line", "footF");
+    torso = mk("line", "tor"); hip = mk("circle", "pelvis");
+    nearLeg = mk("polyline", "legN"); nearFoot = mk("line", "footN");
+    neck = mk("line", "neck"); bun = mk("circle", "hair"); head = mk("circle", "head");
+    nearArm = mk("polyline", "armN"); nearHand = mk("circle", "handN");
+    hip.setAttribute("r", 6.5);
+  }
+  head.setAttribute("r", 6.5); bun.setAttribute("r", 4.2);
   [farHand, nearHand].forEach((h) => h.setAttribute("r", 2.8));
   const fs = an.mirror ? -1 : 1;
   const pts = (poly, J) => poly.setAttribute("points", J.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
   const setC = (c, p) => { c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); };
+  const setFrontFoot = (line, J, dir) => {
+    const E = J[2], air = Math.max(0, 84 - E[1]) * 0.2;
+    line.setAttribute("x1", E[0]); line.setAttribute("y1", E[1]);
+    line.setAttribute("x2", E[0] + dir * Math.max(2.4, 3.4 - air * 0.15));
+    line.setAttribute("y2", E[1] + Math.min(2.4, air));
+  };
   const setFoot = (line, J, isFar) => {
     const E = J[2], u = unit([E[0] - J[1][0], E[1] - J[1][1]], [0, 1]);
     let v;
@@ -459,14 +504,33 @@ function figure(id, fixedK) {
       const lim = (key, root, a, b) => (A[key].ang && B[key].ang)
         ? fk(root, (n > 2 && P0[key].ang && P3[key].ang) ? S2((x) => x[key].ang) : [L(A[key].ang[0], B[key].ang[0]), L(A[key].ang[1], B[key].ang[1])], a, b)
         : ik(root, S2((x) => x[key].T), a, b, [L(A[key].pref[0], B[key].pref[0]), L(A[key].pref[1], B[key].pref[1])]);
-      const na = lim("na", S, LEN.ua, LEN.fa), fa = lim("fa", S, LEN.ua, LEN.fa), nl = lim("nl", H, LEN.th, LEN.sh), fl = lim("fl", H, LEN.th, LEN.sh);
-      pts(farArm, fa); pts(farLeg, fl); pts(nearLeg, nl); pts(nearArm, na);
-      setC(farHand, fa[2]); setC(nearHand, na[2]); setC(hip, H); setC(head, HD);
-      setFoot(farFoot, fl, true); setFoot(nearFoot, nl, false);
-      torso.setAttribute("x1", H[0]); torso.setAttribute("y1", H[1]); torso.setAttribute("x2", S[0]); torso.setAttribute("y2", S[1]);
-      neck.setAttribute("x1", S[0]); neck.setAttribute("y1", S[1]); neck.setAttribute("x2", HD[0]); neck.setAttribute("y2", HD[1]);
-      const tr = (t + hd) * RAD, bx = -fs * 5.5, by = -3.5;
-      setC(bun, [HD[0] + bx * Math.cos(tr) - by * Math.sin(tr), HD[1] + bx * Math.sin(tr) + by * Math.cos(tr)]);
+      if (isFront) {
+        const R = [Math.cos(t * RAD), Math.sin(t * RAD)];
+        const SR = [S[0] + R[0] * 6.2, S[1] + R[1] * 6.2], SL = [S[0] - R[0] * 6.2, S[1] - R[1] * 6.2];
+        const W = [H[0] + Math.sin(t * RAD) * 3.5, H[1] - Math.cos(t * RAD) * 3.5];
+        const WR = [W[0] + R[0] * 3.6, W[1] + R[1] * 3.6], WL = [W[0] - R[0] * 3.6, W[1] - R[1] * 3.6];
+        const HR = [H[0] + R[0] * 4.0, H[1] + R[1] * 4.0], HL = [H[0] - R[0] * 4.0, H[1] - R[1] * 4.0];
+        const na = lim("na", SR, LEN.ua, LEN.fa), fa = lim("fa", SL, LEN.ua, LEN.fa);
+        const nl = lim("nl", HR, LEN.th, LEN.sh), fl = lim("fl", HL, LEN.th, LEN.sh);
+        pts(torsoPoly, [SL, SR, WR, WL]);
+        pelvisBar.setAttribute("x1", HL[0]); pelvisBar.setAttribute("y1", HL[1]);
+        pelvisBar.setAttribute("x2", HR[0]); pelvisBar.setAttribute("y2", HR[1]);
+        pts(farLeg, fl); pts(nearLeg, nl); pts(farArm, fa); pts(nearArm, na);
+        setC(farHand, fa[2]); setC(nearHand, na[2]); setC(head, HD);
+        setFrontFoot(farFoot, fl, -1); setFrontFoot(nearFoot, nl, 1);
+        neck.setAttribute("x1", S[0]); neck.setAttribute("y1", S[1]); neck.setAttribute("x2", HD[0]); neck.setAttribute("y2", HD[1]);
+        const tr = (t + hd) * RAD;
+        setC(bun, [HD[0] - Math.sin(tr) * 5.6, HD[1] - Math.cos(tr) * 5.6]);
+      } else {
+        const na = lim("na", S, LEN.ua, LEN.fa), fa = lim("fa", S, LEN.ua, LEN.fa), nl = lim("nl", H, LEN.th, LEN.sh), fl = lim("fl", H, LEN.th, LEN.sh);
+        pts(farArm, fa); pts(farLeg, fl); pts(nearLeg, nl); pts(nearArm, na);
+        setC(farHand, fa[2]); setC(nearHand, na[2]); setC(hip, H); setC(head, HD);
+        setFoot(farFoot, fl, true); setFoot(nearFoot, nl, false);
+        torso.setAttribute("x1", H[0]); torso.setAttribute("y1", H[1]); torso.setAttribute("x2", S[0]); torso.setAttribute("y2", S[1]);
+        neck.setAttribute("x1", S[0]); neck.setAttribute("y1", S[1]); neck.setAttribute("x2", HD[0]); neck.setAttribute("y2", HD[1]);
+        const tr = (t + hd) * RAD, bx = -fs * 5.5, by = -3.5;
+        setC(bun, [HD[0] + bx * Math.cos(tr) - by * Math.sin(tr), HD[1] + bx * Math.sin(tr) + by * Math.cos(tr)]);
+      }
     } catch (e) { /* uma animação com erro não derruba o app */ }
   } };
   live.add(obj);

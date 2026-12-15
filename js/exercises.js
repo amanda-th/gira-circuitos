@@ -95,20 +95,22 @@ const EXERCISES = {
     tip: "deitada de lado com joelhos dobrados e pés juntos. abra o joelho de cima em direção ao teto sem girar o quadril para trás e feche devagar.",
     cues: ["mantenha os pés colados e não deixe o quadril rolar para trás", "segure um segundo no topo sentindo a lateral do glúteo trabalhar", "desça devagar controlando o movimento"],
     anim: { speed: 1.0, mirror: true, frames: [
-      { hip: [48, 81.5], sh: [74, 81.5], hd: 0, a: [-75, -75], l: [-100, 75], fl: [-100, 75] },
-      { hip: [48, 81.5], sh: [74, 81.5], hd: 0, a: [-75, -75], l: [-145, 30], fl: [-100, 75] }] } },
+      { hip: [50, 81.5], sh: [76, 79], hd: 0, a: [-72, -72], l: [-112, -62], fl: [-112, -62] },
+      { hip: [50, 81.5], sh: [76, 79], hd: 0, a: [-72, -72], l: [-158, -32], fl: [-112, -62] }] } },
   sidelyingraise: { name: "elevação lateral de perna", muscles: "lateral da coxa e abdutor", primary: ["abdutores"], secondary: ["glúteos", "core"],
     tip: "deitada de lado com o corpo em linha reta. eleve a perna de cima esticada para o teto com a ponta do pé apontando para frente, e desça devagar.",
     cues: ["mantenha a perna esticada e o quadril firme, sem jogar o tronco para trás", "subida e descida controladas, sem dar impulso", "sinta a lateral da coxa e do glúteo trabalharem"],
     anim: { speed: 1.0, mirror: true, frames: [
       { hip: [50, 81.5], sh: [76, 81.5], hd: 0, a: [-75, -75], l: [-92, -92], fl: [-90, -90] },
       { hip: [50, 81.5], sh: [76, 81.5], hd: 0, a: [-75, -75], l: [-140, -140], fl: [-90, -90] }] } },
-  sumosquat: { name: "agachamento sumô", muscles: "interior da coxa (adutores) e glúteos", primary: ["adutores"], secondary: ["glúteos", "quadríceps"],
+  sumosquat: { name: "agachamento sumô", muscles: "interior da coxa (adutores) e glúteos", primary: ["adutores"], secondary: ["glúteos", "quadríceps"], view: "front",
     tip: "pés bem afastados com as pontas apontando para fora. desça fundo mantendo o tronco ereto e os joelhos acompanhando a direção dos pés.",
     cues: ["empurre os joelhos para fora na direção das pontas dos pés", "mantenha o tronco bem reto e o peso nos calcanhares", "aperte bem a parte interna da coxa e o glúteo ao subir"],
-    anim: { speed: 0.95, frames: [
-      { hip: [48, 52], t: 0, a: [25, 75], foot: [58, 85.5], kp: [1, -0.2], ffoot: [38, 85.5], fkp: [1, -0.2] },
-      { hip: [48, 69], t: 10, a: [45, 95], foot: [58, 85.5], kp: [1, -0.3], ffoot: [38, 85.5], fkp: [1, -0.3] }] } },
+    anim: { speed: 0.55, frames: [
+      { hip: [50, 53.2], t: 0, a: [26, -34], foot: [67.5, 85.5], kp: [1, -0.3] },
+      { hip: [50, 58.5], t: 0, a: [26, -34], foot: [67.5, 85.5], kp: [1, -0.35] },
+      { hip: [50, 63.5], t: 0, a: [26, -34], foot: [67.5, 85.5], kp: [1, -0.35] },
+      { hip: [50, 58.5], t: 0, a: [26, -34], foot: [67.5, 85.5], kp: [1, -0.35] }] } },
   innerthighraise: { name: "elevação de adutor deitada", muscles: "interior da coxa (adutores)", primary: ["adutores"], secondary: ["core"],
     tip: "deitada de lado, apoie a perna de cima dobrada à frente e mantenha a perna de baixo esticada. eleve a perna de baixo trabalhando o interior da coxa.",
     cues: ["suba a perna de baixo esticada contraindo a parte interna da coxa", "segure um instante no topo e desça sem relaxar totalmente no chão", "mantenha o quadril estável e o abdômen firme"],
@@ -224,14 +226,14 @@ const EXERCISES = {
       { hip: [47.8, 68.9], sh: [72, 59.5], hand: [72, 85.5], ep: [-1, -0.3], foot: [14.2, 82] },
       { hip: [42, 72], sh: [66, 62], hand: [72, 85.5], ep: [-1, 0.2], foot: [50, 85.5], kp: [1, -0.3] },
       { hip: [46, 40], t: 0, a: [165, 165], foot: [46, 70] }] } },
-  starjump: { name: "salto estrela", muscles: "cardio e corpo todo", img: "Star_Jump",
+  starjump: { name: "salto estrela", muscles: "cardio e corpo todo", img: "Star_Jump", view: "front",
     tip: "agache fechando o corpo e salte abrindo braços e pernas no ar como uma estrela. aterrisse suave e repita.",
     cues: ["aterrisse macio dobrando os joelhos para amortecer o impacto", "abra bem braços e pernas no ponto mais alto do salto", "se cansar, faça polichinelos mantendo o ritmo"],
     anim: { speed: 0.38, frames: [
-      { hip: [42, 68], t: 30, a: [25, 25], foot: [48, 85.5], kp: [1, -0.2] },
-      { hip: [48, 48], t: 0, a: [110, 110], foot: [54, 80], kp: [1, 0], ffoot: [42, 80], fkp: [1, 0] },
-      { hip: [48, 34], t: -4, a: [162, 162], fa: [202, 202], foot: [62, 66], kp: [1, 0], ffoot: [34, 66], fkp: [1, 0] },
-      { hip: [45, 58], t: 18, a: [45, 45], foot: [48, 85.5], kp: [1, -0.2] }] } },
+      { hip: [50, 57], t: 0, a: [22, -24], foot: [56, 85.5], kp: [1, -0.25] },
+      { hip: [50, 47], t: 0, a: [85, 85], l: [10, 10] },
+      { hip: [50, 35], t: 0, a: [136, 136], l: [32, 32] },
+      { hip: [50, 54.5], t: 0, a: [32, -8], foot: [56, 85.5], kp: [1, -0.25] }] } },
 
   // ---------- abdômen ----------
   crunch: { name: "abdominal", muscles: "abdômen", img: "Crunches",
@@ -312,8 +314,8 @@ const EXERCISES = {
     tip: "sente nos calcanhares e leve os braços à frente, testa para o chão. respire fundo e relaxe.",
     cues: ["respire fundo e solte o peso do corpo em direção ao chão"],
     anim: { speed: 2.0, frames: [
-      { hip: [26, 76], sh: [51, 75], hd: -4, hand: [77, 85.5], ep: [0, -0.5], foot: [20, 85.5], kp: [1, 0.4] },
-      { hip: [26, 76], sh: [52, 78], hd: 0, hand: [80, 85.5], ep: [0, -0.5], foot: [20, 85.5], kp: [1, 0.4] }] } },
+      { hip: [24, 75.5], sh: [50, 74.5], hd: -4, hand: [77, 84.5], ep: [0, -0.5], l: [60, -90] },
+      { hip: [24, 75.5], sh: [50, 77.5], hd: 0, hand: [79, 84.5], ep: [0, -0.5], l: [60, -90] }] } },
   hipflexor: { name: "flexor do quadril", muscles: "quadril e coxa", img: "Kneeling_Hip_Flexor", stretch: true,
     tip: "um joelho no chão, outro à frente. empurre o quadril para frente com o tronco alto.",
     cues: ["empurre o quadril suavemente para frente mantendo o tronco alto"],
@@ -338,12 +340,12 @@ const EXERCISES = {
     anim: { speed: 2.0, frames: [
       { hip: [48, 49.6], t: 0, a: [-18, -18], foot: [48, 85.5] },
       { hip: [48, 49.6], t: -10, hd: -8, a: [-55, -55], foot: [48, 85.5] }] } },
-  reach: { name: "alongamento para o alto", muscles: "tronco e ombros", img: "Upward_Stretch", stretch: true,
+  reach: { name: "alongamento para o alto", muscles: "tronco e ombros", img: "Upward_Stretch", stretch: true, view: "front",
     tip: "entrelace as mãos, estique os braços para cima e alongue a coluna. respire fundo.",
     cues: ["cresça os braços em direção ao teto e respire bem fundo"],
     anim: { speed: 2.0, frames: [
-      { hip: [48, 49.6], t: 0, a: [35, 35], foot: [48, 85.5] },
-      { hip: [48, 49.6], t: -5, a: [174, 174], foot: [48, 85.5] }] } },
+      { hip: [50, 49.6], t: 0, a: [130, 138], l: [3, 2] },
+      { hip: [50, 48.8], t: 0, a: [168, 174], l: [2, 2] }] } },
   kneechest: { name: "joelho ao peito", muscles: "lombar e glúteos", img: "One_Knee_To_Chest", stretch: true,
     tip: "deitada, abrace um joelho contra o peito e mantenha a outra perna esticada.",
     cues: ["abrace o joelho suavemente contra o peito e relaxe os ombros"],
@@ -362,28 +364,30 @@ const EXERCISES = {
     anim: { speed: 2.0, frames: [
       { hip: [42, 81.5], t: 88, hand: [62, 85.5], ep: [-1, -0.3], l: [-90, -90] },
       { hip: [42, 81.5], t: 40, hd: -15, hand: [60, 85.5], ep: [-1, -0.3], l: [-90, -90] }] } },
-  tricepstretch: { name: "alongamento de tríceps", muscles: "tríceps e ombros", img: "Overhead_Triceps", stretch: true,
+  tricepstretch: { name: "alongamento de tríceps", muscles: "tríceps e ombros", img: "Overhead_Triceps", stretch: true, view: "front",
     tip: "em pé, dobre um braço levando a mão entre as escápulas e use a outra mão para puxar suavemente o cotovelo.",
     cues: ["puxe o cotovelo suavemente mantendo o peito aberto e o pescoço relaxado"],
-    anim: { speed: 2.0, frames: [
-      { hip: [48, 49.6], t: 0, a: [165, -8], fhand: [50, 10], fep: [1, -0.5], foot: [48, 85.5] },
-      { hip: [48, 49.6], t: -4, a: [172, -16], fhand: [48, 9.5], fep: [1, -0.5], foot: [48, 85.5] }] } },
+    anim: { speed: 2.0, armsBehindHead: true, frames: [
+      { hip: [50, 49.6], t: 0, a: [145, -35], fa: [-148, 88], l: [3, 2] },
+      { hip: [50, 49.6], t: -6, a: [152, -40], fa: [-144, 82], l: [3, 2] }] } },
 
   // ---------- aquecimento ----------
-  jumpingjacks: { name: "polichinelo", muscles: "corpo todo e cardio",
+  jumpingjacks: { name: "polichinelo", muscles: "corpo todo e cardio", view: "front",
     tip: "salte abrindo as pernas e elevando os braços acima da cabeça, depois volte fechando. ritmo leve e constante.",
     cues: ["mantenha a respiração constante e aterrisse suave na ponta dos pés", "eleve bem os braços acima da cabeça para aquecer os ombros", "se preferir sem impacto, dê um passo para o lado de cada vez"],
     anim: { speed: 0.34, frames: [
-      { hip: [48, 49.8], t: 0, a: [6, 6], foot: [48, 85.5], kp: [1, 0], ffoot: [48, 85.5], fkp: [1, 0] },
-      { hip: [48, 44], t: 0, a: [95, 95], foot: [54, 78], kp: [1, 0], ffoot: [42, 78], fkp: [1, 0] },
-      { hip: [48, 51], t: 0, a: [172, 172], foot: [56, 85.5], kp: [1, 0], ffoot: [40, 85.5], fkp: [1, 0] },
-      { hip: [48, 44], t: 0, a: [85, 85], foot: [50, 78], kp: [1, 0], ffoot: [46, 78], fkp: [1, 0] }] } },
-  armcircles: { name: "círculos com os braços", muscles: "ombros e braços", img: "Arm_Circles",
+      { hip: [50, 49.6], t: 0, a: [10, 8], l: [2, 2] },
+      { hip: [50, 44], t: 0, a: [92, 92], l: [11, 11] },
+      { hip: [50, 51.6], t: 0, a: [162, 154], l: [20, 20] },
+      { hip: [50, 44], t: 0, a: [84, 84], l: [10, 10] }] } },
+  armcircles: { name: "círculos com os braços", muscles: "ombros e braços", img: "Arm_Circles", view: "front",
     tip: "em pé com postura firme, faça círculos amplos e controlados com os braços esticados para aquecer os ombros.",
     cues: ["faça círculos amplos mantendo os ombros longe das orelhas", "inverta o sentido dos círculos na metade do tempo", "mantenha o abdômen firme sem balançar o tronco"],
-    anim: { speed: 1.4, linear: true, frames: [
-      { hip: [48, 49.6], t: 0, a: [0, 0], fa: [22, 22], foot: [48, 85.5] },
-      { hip: [48, 49.6], t: 0, a: [360, 360], fa: [382, 382], foot: [48, 85.5] }] } },
+    anim: { speed: 0.32, frames: [
+      { hip: [50, 49.6], t: 0, a: [104, 104], l: [3, 2] },
+      { hip: [50, 49.6], t: 0, a: [90, 94], l: [3, 2] },
+      { hip: [50, 49.6], t: 0, a: [76, 76], l: [3, 2] },
+      { hip: [50, 49.6], t: 0, a: [90, 86], l: [3, 2] }] } },
   squatreach: { name: "agachamento com elevação", muscles: "pernas, quadril e ombros",
     tip: "faça um agachamento leve e suba esticando os braços lá para o alto, alongando todo o corpo.",
     cues: ["desça leve no agachamento e cresça os braços até o teto ao subir", "peso nos calcanhares e movimento fluido", "respire fundo abrindo o peito no topo"],
@@ -444,5 +448,5 @@ const EXERCISES = {
 ].forEach(([id, r, l]) => {
   const b = EXERCISES[id];
   EXERCISES[id + "_r"] = { ...b, name: `${b.name} (${r})`, side: r };
-  EXERCISES[id + "_l"] = { ...b, name: `${b.name} (${l})`, side: l };
+  EXERCISES[id + "_l"] = { ...b, name: `${b.name} (${l})`, side: l, ...(b.view === "front" ? { anim: { ...b.anim, flipX: true } } : {}) };
 });
