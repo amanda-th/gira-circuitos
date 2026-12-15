@@ -7,7 +7,6 @@ const CATEGORIES = [
   { id: "cardio", name: "cardio", icon: "heart" },
   { id: "abs", name: "abdominais", icon: "target" },
   { id: "gluabs", name: "glúteo e abs", icon: "star" },
-  { id: "improviso", name: "improvisado", icon: "home" },
   { id: "pos", name: "pós-treino", icon: "moon" },
 ];
 
@@ -34,6 +33,8 @@ const WORKOUTS = [
     ex: ["climbers","pushup","birddog","toereach","superman"] },
   { id: "s3", cat: "superiores", title: "tríceps e peito", level: "iniciante", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 285, post: "p3",
     ex: ["closepush","kneepush","pushup","climbers","birddog","superman"] },
+  { id: "m3", cat: "superiores", title: "braços na cadeira", level: "iniciante", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 300, post: "p3", equip: "cadeira ou sofá",
+    ex: ["dips","inclinepush","closepush","superman","birddog","russiantwist"] },
   // inferiores
   { id: "i1", cat: "inferiores", title: "glúteos e pernas", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 10, hue: 348, post: "p2",
     ex: ["squat","sumosquat","goodmorning","bridge","donkey_r","donkey_l","lunge_r","lunge_l","singlebridge_r","singlebridge_l","jumpsquat"] },
@@ -43,6 +44,10 @@ const WORKOUTS = [
     ex: ["squat","squatbook","jumpsquat","wallsit","bulgarian_r","bulgarian_l"] },
   { id: "i4", cat: "inferiores", title: "posterior, adutor e abdutor", level: "intermediário", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 340, post: "p2",
     ex: ["sumosquat","goodmorning","singlerdl_r","singlerdl_l","bridgewalk","sidelyingraise_r","sidelyingraise_l","innerthighraise_r","innerthighraise_l"] },
+  { id: "m1", cat: "inferiores", title: "cadeira e livro", level: "intermediário", work: 40, rest: 10, rounds: 4, roundRest: 10, hue: 28, post: "p2", equip: "cadeira, livros e parede",
+    ex: ["squatbook","bulgarian_r","bulgarian_l","wallsit","dips","inclinepush"] },
+  { id: "m2", cat: "inferiores", title: "pernas na cadeira", level: "iniciante", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 40, post: "p2", equip: "cadeira, livro e parede",
+    ex: ["bulgarian_r","bulgarian_l","lunge_r","lunge_l","singlebridge_r","singlebridge_l","wallsit","squatbook","bridge"] },
   // cardio
   { id: "k1", cat: "cardio", title: "cardio intenso", level: "avançado", work: 45, rest: 10, rounds: 3, roundRest: 10, hue: 10, post: "p1",
     ex: ["highknees","buttkick","jumpsquat","starjump","climbers","kneetuck","burpee"] },
@@ -56,13 +61,6 @@ const WORKOUTS = [
   // glúteo + abs
   { id: "g1", cat: "gluabs", title: "glúteo + abs", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 10, hue: 316, post: "p2",
     ex: ["bridge","donkey_r","donkey_l","crunch","revcrunch","singlebridge_r","singlebridge_l","russiantwist"] },
-  // improvisado (sem pesos nem elásticos)
-  { id: "m1", cat: "improviso", title: "cadeira e livro", level: "intermediário", work: 40, rest: 10, rounds: 4, roundRest: 10, hue: 28, post: "p2", equip: "cadeira, livros e parede",
-    ex: ["squatbook","bulgarian_r","bulgarian_l","wallsit","dips","inclinepush"] },
-  { id: "m2", cat: "improviso", title: "pernas na cadeira", level: "iniciante", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 40, post: "p2", equip: "cadeira, livro e parede",
-    ex: ["bulgarian_r","bulgarian_l","lunge_r","lunge_l","singlebridge_r","singlebridge_l","wallsit","squatbook","bridge"] },
-  { id: "m3", cat: "improviso", title: "braços na cadeira", level: "iniciante", work: 35, rest: 10, rounds: 3, roundRest: 10, hue: 300, post: "p3", equip: "cadeira ou sofá",
-    ex: ["dips","inclinepush","closepush","superman","birddog","russiantwist"] },
   // pós-treino (alongamentos)
   { id: "p1", cat: "pos", title: "alongamento geral", level: "relaxante", work: 30, rest: 5, rounds: 1, roundRest: 0, hue: 179, pos: true,
     ex: ["reach","chest","tricepstretch_r","tricepstretch_l","quad_r","quad_l","hipflexor_r","hipflexor_l","hamstring","kneechest_r","kneechest_l","cobra","childs"] },
@@ -179,7 +177,6 @@ const KCAL_RATE = {
   cardio: { iniciante: 7.2, intermediário: 9.0, avançado: 10.5 },
   corpo: { iniciante: 6.2, intermediário: 7.8, avançado: 9.0 },
   inferiores: { iniciante: 6.2, intermediário: 7.8, avançado: 9.0 },
-  improviso: { iniciante: 6.0, intermediário: 7.5, avançado: 8.8 },
   superiores: { iniciante: 5.2, intermediário: 6.5, avançado: 7.8 },
   gluabs: { iniciante: 5.5, intermediário: 6.8, avançado: 8.0 },
   abs: { iniciante: 5.0, intermediário: 6.2, avançado: 7.4 },

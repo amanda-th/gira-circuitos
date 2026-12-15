@@ -349,6 +349,7 @@ const ICONS = {
   palette: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2C6.5 2.2 2.2 6.5 2.2 12s4.3 9.8 9.8 9.8c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.3-2.3 5.3-5.2 0-4.9-4.5-8.6-10-8.6zM7.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm4.7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.7 3.7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/>',
   settings: '<path fill="currentColor" fill-rule="evenodd" d="M10.4 2.2h3.2l.6 2.3a7.8 7.8 0 0 1 1.9.8l2-1.2 2.3 2.3-1.2 2a7.8 7.8 0 0 1 .8 1.9l2.3.6v3.2l-2.3.6a7.8 7.8 0 0 1-.8 1.9l1.2 2-2.3 2.3-2-1.2a7.8 7.8 0 0 1-1.9.8l-.6 2.3h-3.2l-.6-2.3a7.8 7.8 0 0 1-1.9-.8l-2 1.2-2.3-2.3 1.2-2a7.8 7.8 0 0 1-.8-1.9l-2.3-.6v-3.2l2.3-.6a7.8 7.8 0 0 1 .8-1.9l-1.2-2 2.3-2.3 2 1.2a7.8 7.8 0 0 1 1.9-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 1 0 0-7.2z"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  compress: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -987,9 +988,65 @@ function buildSteps(w) {
   return s;
 }
 
+function createKeepAwake() {
+  let active = false, sentinel = null, vid = null, stream = null;
+  const stopVideo = () => {
+    try { vid?.pause?.(); } catch (e) {}
+    vid?.remove?.(); vid = null;
+    try { stream?.getTracks?.().forEach((t) => t.stop()); } catch (e) {}
+    stream = null;
+  };
+  const startVideo = () => {
+    if (vid || typeof document === "undefined") return;
+    try {
+      const cv = document.createElement("canvas");
+      cv.width = 2; cv.height = 2;
+      cv.getContext("2d")?.fillRect(0, 0, 2, 2);
+      stream = cv.captureStream?.(1);
+      if (!stream) return;
+      vid = document.createElement("video");
+      vid.muted = true; vid.playsInline = true; vid.loop = true;
+      vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
+      vid.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;right:0";
+      vid.srcObject = stream;
+      document.body.appendChild(vid);
+      vid.play().catch(() => {});
+    } catch (e) {}
+  };
+  const acquire = () => {
+    if (!active || document.visibilityState !== "visible") return;
+    if (sentinel && !sentinel.released) return;
+    if (navigator.wakeLock?.request) {
+      navigator.wakeLock.request("screen").then((l) => {
+        if (!active) { l.release?.().catch?.(() => {}); return; }
+        sentinel = l;
+        stopVideo();
+        l.addEventListener?.("release", () => {
+          sentinel = null;
+          if (active && document.visibilityState === "visible") acquire();
+        }, { once: true });
+      }).catch(() => { if (active) startVideo(); });
+    } else {
+      startVideo();
+    }
+  };
+  const onVis = () => { if (active && document.visibilityState === "visible") acquire(); };
+  return {
+    start() { if (active) return; active = true; document.addEventListener("visibilitychange", onVis); acquire(); },
+    acquire,
+    stop() {
+      active = false;
+      document.removeEventListener("visibilitychange", onVis);
+      try { sentinel?.release?.(); } catch (e) {}
+      sentinel = null;
+      stopVideo();
+    },
+  };
+}
+
 function play(w) {
   const steps = buildSteps(w);
-  let idx = 0, left = 0, paused = false, last = performance.now(), lastShown = -1, elapsed = 0, wake;
+  let idx = 0, left = 0, paused = false, last = performance.now(), lastShown = -1, elapsed = 0;
   let cueQueue = [];
   const cueCount = {};
   const nextCue = (id) => {
@@ -999,11 +1056,47 @@ function play(w) {
     cueCount[id] = n + 1;
     return list[n % list.length];
   };
-  try { navigator.wakeLock?.request("screen").then((l) => (wake = l)); } catch (e) {}
+  const keepAwake = createKeepAwake();
+  keepAwake.start();
+  const docEl = document.documentElement;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const canFs = Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+  const enterFs = () => {
+    try {
+      if (fsEl()) return;
+      const p = docEl.requestFullscreen ? docEl.requestFullscreen({ navigationUI: "hide" }) : docEl.webkitRequestFullscreen?.();
+      p?.catch?.(() => {});
+    } catch (e) {}
+  };
+  const exitFs = () => {
+    try {
+      if (!fsEl()) return;
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+    } catch (e) {}
+  };
+  const syncFsBtn = () => {
+    const btn = document.getElementById("fsbtn");
+    if (!btn) return;
+    const on = Boolean(fsEl());
+    btn.innerHTML = ic(on ? "compress" : "expand");
+    btn.setAttribute("aria-label", on ? "sair da tela cheia" : "tela cheia");
+  };
+  document.addEventListener("fullscreenchange", syncFsBtn);
+  document.addEventListener("webkitfullscreenchange", syncFsBtn);
+  enterFs();
   const el = document.createElement("div"); el.id = "player"; document.body.appendChild(el); document.body.style.overflow = "hidden";
   const total = steps.reduce((a, s) => a + s.dur, 0);
   const CIRC = 2 * Math.PI * 54;
-  const close = () => { document.body.style.overflow = ""; clearInterval(iv); wake?.release?.(); speechSynthesis?.cancel(); el.remove(); };
+  const close = (leaveFs = true) => {
+    document.body.style.overflow = "";
+    clearInterval(iv);
+    keepAwake.stop();
+    document.removeEventListener("fullscreenchange", syncFsBtn);
+    document.removeEventListener("webkitfullscreenchange", syncFsBtn);
+    if (leaveFs) exitFs();
+    speechSynthesis?.cancel();
+    el.remove();
+  };
 
   const quit = () => {
     if (elapsed < 60) { close(); detail(w); return; }
@@ -1017,7 +1110,7 @@ function play(w) {
       <button class="btn" id="qcont">continuar treino</button>
       <button class="btn alt sm" id="qfin">finalizar e salvar agora</button>
       <button class="acc-sw" id="qdrop">sair sem salvar</button></div>`;
-    const resume = () => { bg.remove(); paused = wasPaused; last = performance.now(); const pp = document.getElementById("pp"); if (pp) pp.innerHTML = ic(paused ? "play" : "pause"); };
+    const resume = () => { bg.remove(); paused = wasPaused; last = performance.now(); keepAwake.acquire(); const pp = document.getElementById("pp"); if (pp) pp.innerHTML = ic(paused ? "play" : "pause"); };
     bg.querySelector("#qcont").onclick = resume;
     bg.querySelector("#qfin").onclick = () => { bg.remove(); finish(true); };
     bg.querySelector("#qdrop").onclick = () => { bg.remove(); close(); detail(w); };
@@ -1025,7 +1118,7 @@ function play(w) {
     document.body.appendChild(bg);
   };
   const finish = (early = false) => {
-    clearInterval(iv); wake?.release?.();
+    clearInterval(iv); keepAwake.stop();
     const sec = Math.round(elapsed), kcal = estimateKcal(w, sec);
     store.add({ id: w.id, t: Date.now(), sec, kcal });
     beep(1200, .4); say(early ? "treino salvo! bom trabalho!" : w.pre ? "aquecimento concluído! bom treino!" : "treino concluído! parabéns!");
@@ -1036,12 +1129,12 @@ function play(w) {
       ${w.post ? `<button class="btn alt" id="post">${ic("moon")} alongar agora</button>` : ""}
       <button class="btn" id="home">voltar ao início</button></div>`;
     el.querySelector("#home").onclick = () => { close(); home(); };
-    if (w.post) el.querySelector("#post").onclick = () => { close(); play(WORKOUTS.find((x) => x.id === w.post)); };
+    if (w.post) el.querySelector("#post").onclick = () => { close(false); play(WORKOUTS.find((x) => x.id === w.post)); };
   };
   function show() {
     const s = steps[idx], big = s.type === "work" || s.type === "challenge";
     el.className = s.type; el.style.background = "";
-    el.innerHTML = `<div class="ptop"><button class="ibtn" id="x">${ic("x")}</button><span>${fmt(elapsed)} / ${fmt(total)}</span><span style="width:44px"></span></div>
+    el.innerHTML = `<div class="ptop"><button class="ibtn" id="x">${ic("x")}</button><span>${fmt(elapsed)} / ${fmt(total)}</span>${canFs ? `<button class="ibtn" id="fsbtn" aria-label="${fsEl() ? "sair da tela cheia" : "tela cheia"}">${ic(fsEl() ? "compress" : "expand")}</button>` : `<span style="width:44px"></span>`}</div>
       <div class="bar"><i style="width:${(idx / steps.length) * 100}%"></i></div>
       <div class="pbody">
         <div id="stage"></div>
@@ -1058,9 +1151,10 @@ function play(w) {
       </div>`;
     document.getElementById("stage").replaceWith(Object.assign(flipCard(s.id, "stage", false), { id: "stage" }));
     document.getElementById("x").onclick = quit;
-    document.getElementById("prev").onclick = () => go(Math.max(0, idx - (left < s.dur - 2 ? 0 : 1)));
-    document.getElementById("nxt").onclick = () => go(idx + 1);
-    document.getElementById("pp").onclick = () => { paused = !paused; document.getElementById("pp").innerHTML = ic(paused ? "play" : "pause"); };
+    document.getElementById("fsbtn")?.addEventListener("click", () => { fsEl() ? exitFs() : enterFs(); keepAwake.acquire(); });
+    document.getElementById("prev").onclick = () => { keepAwake.acquire(); go(Math.max(0, idx - (left < s.dur - 2 ? 0 : 1))); };
+    document.getElementById("nxt").onclick = () => { keepAwake.acquire(); go(idx + 1); };
+    document.getElementById("pp").onclick = () => { keepAwake.acquire(); paused = !paused; document.getElementById("pp").innerHTML = ic(paused ? "play" : "pause"); };
     cueQueue = [];
     if (big && s.dur >= 20 && getPrefs().cues !== false) {
       const cues = EXERCISES[s.id]?.cues || [];

@@ -58,7 +58,7 @@ todas as animações dos exercícios são geradas em tempo real em svg (cinemát
 
 ## funcionalidades
 
-* **18 treinos organizados por categoria**: corpo todo, superiores, inferiores, cardio, abdominais, glúteo e abs, improvisado em casa e alongamentos depois do treino, além do desafio final de prancha nos circuitos.
+* **23 treinos organizados por categoria**: aquecimento, corpo todo, superiores, inferiores, cardio, abdominais, glúteo e abs e alongamentos depois do treino, além do desafio final de prancha nos circuitos.
 * **animações procedurais em svg**: bonequinho animado em código (ik e fk com interpolação hermite monotônica), com cards viráveis mostrando fotos de referência e dicas de execução.
 * **lado direito, esquerdo e alternado explícitos**: exercícios unilaterais divididos em direita e esquerda nos treinos e alongamentos.
 * **player guiado por voz e som**:
