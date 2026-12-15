@@ -58,17 +58,19 @@ todas as animações dos exercícios são geradas em tempo real em svg (cinemát
 
 ## funcionalidades
 
-* **23 treinos organizados por categoria**: aquecimento, corpo todo, superiores, inferiores, cardio, abdominais, glúteo e abs e alongamentos depois do treino, além do desafio final de prancha nos circuitos.
-* **animações procedurais em svg**: bonequinho animado em código (ik e fk com interpolação hermite monotônica), com cards viráveis mostrando fotos de referência e dicas de execução.
+* **23 treinos organizados por categoria**: aquecimento (full body, superiores e inferiores), corpo todo, superiores, inferiores (incluindo variações com cadeira, livro e parede e foco em posterior, adutor e abdutor), cardio, abdominais, glúteo e abs e alongamentos depois do treino, além do desafio final de prancha nos circuitos.
+* **catálogo completo de 60 exercícios e mapa muscular**: tela dedicada com busca e filtro por grupo muscular; ao abrir um exercício, exibe animação, foto de referência, execução passo a passo, treinos relacionados e **mapa muscular anatômico interativo** (frente e costas, destaque de músculos principais e secundários e modo ampliado).
+* **animações procedurais em svg (vista lateral e frontal)**: bonequinho animado em código (ik e fk com interpolação hermite monotônica) com suporte a câmera frontal para exercícios abertos (agachamento sumô, polichinelo, salto estrela, círculos com os braços e alongamentos), além de cards viráveis com fotos de referência e dicas.
+* **progressões para calistenia ("ainda não consigo fazer")**: substitui automaticamente exercícios difíceis (flexões, burpee, saltos, búlgaro e abdominais) por progressões acessíveis, recalculando tempo, calorias e equipamentos do treino.
 * **lado direito, esquerdo e alternado explícitos**: exercícios unilaterais divididos em direita e esquerda nos treinos e alongamentos.
-* **player guiado por voz e som**:
-  * pausas fixas nos circuitos (10 segundos por padrão, configurável) entre exercícios, entre voltas e antes do desafio final.
-  * narração em português (web speech api) anunciando o exercício, o próximo passo e **dicas de postura no meio da execução**.
-  * bipes de contagem regressiva e bloqueio de tela ativa (wake lock).
+* **player guiado em tela cheia com voz e som**:
+  * pausas fixas nos circuitos (10 segundos por padrão, configurável no geral ou por categoria) entre exercícios, entre voltas e antes do desafio final.
+  * narração em português (web speech api) com controle de volume, opção de ligar ou desligar **dicas de postura no meio da execução** e redução temporária da música de fundo (`audioSession`) ao falar.
+  * bipes de contagem regressiva, **modo tela cheia** automático com botão para alternar, **tela sempre ativa** (wake lock com reconexão automática e fallback silencioso que não pausa a música) e opção de encerrar e salvar o treino no meio.
 * **estatísticas e calorias**: acompanha treinos na semana, minutos, estimativa de gasto calórico (`~kcal` por treino e acumulado semanal) e total histórico.
-* **configurações personalizadas**: visualização prévia dos 4 temas (`lagoa`, `lime`, `pêssego` e `chiclete`), escolha de tempo fixo para exercício e pausa nos circuitos, além de sair ou excluir a conta.
+* **configurações personalizadas**: visualização prévia dos 4 temas (`lagoa`, `lime`, `pêssego` e `chiclete`), tempo fixo de exercício e pausa global ou por categoria, volume e dicas de voz, progressões e gerenciamento da conta (sair ou excluir).
 * **login e sincronização na nuvem (firebase)**: login com google ou email e senha via firebase authentication e histórico sincronizado por usuário no cloud firestore, com funcionamento offline automático em `localStorage`.
-* **layout adaptativo**: visual mobile compacto com barra de categorias deslizável no celular e grade estilo catálogo com player widescreen no computador.
+* **layout adaptativo**: visual mobile compacto com barra de categorias deslizável no celular e grade estilo catálogo, ficha de exercício em 3 colunas e player widescreen no computador.
 
 ## estrutura do projeto
 
@@ -87,11 +89,12 @@ circuitos/
   firebase/
     firestore.rules             # regras de segurança do cloud firestore
   js/
-    app.js                      # motor de animação svg, telas, player e voz
+    app.js                      # motor de animação svg, catálogo, mapa muscular, player, tela cheia e voz
     cloud.js                    # integração firebase auth e firestore
     exercises.js                # catálogo de exercícios, animações e dicas
     workouts.js                 # definição dos treinos e cálculo de tempo e kcal
     vendor/
+      LICENSE-body-muscles.txt  # licença apache 2.0 do body-muscles
       body-muscles.umd.min.js   # biblioteca de mapa muscular anatômico (apache 2.0)
   tools/
     debug.html                  # visualizador de frames de todas as animações
