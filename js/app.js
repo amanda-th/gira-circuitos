@@ -14,6 +14,38 @@ const entryKcal = (h) => {
   return w ? estimateKcal(w, h.sec || totalSeconds(w)) : Math.round((h.sec || 0) / 60 * 6);
 };
 let curView = "home";
+const navStack = [];
+let hasHistory = false;
+try { history.replaceState({ gira: true, depth: 0 }, ""); hasHistory = true; } catch (e) {}
+const nav = {
+  push(onBack) {
+    navStack.push({ onBack });
+    if (hasHistory) { try { history.pushState({ gira: true, depth: navStack.length }, ""); } catch (e) {} }
+  },
+  replaceTop(onBack) {
+    if (navStack.length) navStack[navStack.length - 1].onBack = onBack;
+    else this.push(onBack);
+  },
+  back() {
+    if (!navStack.length) return;
+    if (hasHistory) { try { history.back(); return; } catch (e) {} }
+    navStack.pop().onBack?.(false);
+  },
+  goHome() {
+    if (!navStack.length) { home(); return; }
+    if (hasHistory) { try { history.go(-navStack.length); return; } catch (e) {} }
+    while (navStack.length) navStack.pop().onBack?.(navStack.length > 0);
+  },
+};
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", (e) => {
+    const target = e.state?.gira ? (e.state.depth || 0) : 0;
+    while (navStack.length > target) {
+      const top = navStack.pop();
+      top.onBack?.(navStack.length > target);
+    }
+  });
+}
 window.onCloudLogin = async () => {
   if (!window.cloud?.syncHistory) return;
   const merged = await window.cloud.syncHistory(store.get());
@@ -40,11 +72,12 @@ function settingsSheet() {
   const c = window.cloud || { configured: false, user: null };
   const bg = document.createElement("div"); bg.className = "sheet-bg";
 
-  const close = () => {
+  const closeVisual = (skip) => {
     document.documentElement.dataset.theme = savedTheme;
     bg.remove();
-    if (curView === "home") home();
+    if (!skip && curView === "home") home();
   };
+  nav.push(closeVisual);
 
   const p = getPrefs(), u = c.user;
   bg.innerHTML = `<div class="sheet cfg-sheet">
@@ -82,7 +115,7 @@ function settingsSheet() {
     </div>
   </div>`;
 
-  bg.querySelector("#cfgx").onclick = close;
+  bg.querySelector("#cfgx").onclick = () => nav.back();
 
   const thBox = bg.querySelector("#cthemes");
   THEMES.forEach((t) => {
@@ -220,7 +253,7 @@ function settingsSheet() {
         <button class="btn alt sm" id="cout">sair da conta</button>
         <button class="btn danger sm" id="cdel">excluir conta</button>
       </div>`;
-    accBox.querySelector("#cout").onclick = async () => { await c.logout(); close(); };
+    accBox.querySelector("#cout").onclick = async () => { await c.logout(); nav.back(); };
     accBox.querySelector("#cdel").onclick = async () => {
       const errEl = accBox.querySelector("#cerr");
       if (!confirmDel) {
@@ -232,7 +265,7 @@ function settingsSheet() {
       try {
         await c.deleteAccount();
         localStorage.removeItem("history");
-        close();
+        nav.back();
       } catch (e) {
         confirmDel = false;
         accBox.querySelector("#cdel").textContent = "excluir conta";
@@ -243,17 +276,19 @@ function settingsSheet() {
     };
   } else {
     accBox.innerHTML = `<button class="btn alt sm" id="clogin">${ic("user")} entrar ou criar conta</button>`;
-    accBox.querySelector("#clogin").onclick = () => { close(); accountSheet(); };
+    accBox.querySelector("#clogin").onclick = () => { closeVisual(true); accountSheet({ replace: true }); };
   }
 
-  bg.onclick = (e) => { if (e.target === bg) close(); };
+  bg.onclick = (e) => { if (e.target === bg) nav.back(); };
   document.body.appendChild(bg);
 }
 
 // ---------- conta / firebase ----------
-function accountSheet() {
+function accountSheet(opts = {}) {
   const c = window.cloud || { configured: false, user: null };
   const bg = document.createElement("div"); bg.className = "sheet-bg";
+  const closeVisual = () => bg.remove();
+  if (opts.replace) nav.replaceTop(closeVisual); else nav.push(closeVisual);
   const errMsg = (e) => ({
     "auth/invalid-credential": "e-mail ou senha incorretos.",
     "auth/email-already-in-use": "este e-mail já está cadastrado.",
@@ -277,13 +312,13 @@ function accountSheet() {
         </div>
         <p class="acc-sum">${week.length} treinos · ${mins} min · ${kcals} kcal na semana · ${hist.length} no total</p>
         <button class="btn alt" id="out">sair da conta</button></div>`;
-      bg.querySelector("#out").onclick = async () => { await c.logout(); bg.remove(); if (curView === "home") home(); };
+      bg.querySelector("#out").onclick = async () => { await c.logout(); if (curView === "home") home(); nav.back(); };
     } else if (!c.configured) {
       bg.innerHTML = `<div class="sheet"><h2>${ic("user")} salvar na nuvem</h2>
         <p class="acc-note">para ativar o login e sincronizar seus treinos, minutos e calorias entre aparelhos, cole as credenciais do seu projeto firebase no arquivo <b>config/firebase-config.js</b>.</p>
         <p class="acc-note">enquanto isso, seu histórico continua salvo normalmente neste aparelho.</p>
         <button class="btn" id="ok">entendi</button></div>`;
-      bg.querySelector("#ok").onclick = () => bg.remove();
+      bg.querySelector("#ok").onclick = () => nav.back();
     } else {
       let mode = "login";
       const drawForm = () => {
@@ -300,7 +335,7 @@ function accountSheet() {
           </form>
           <button class="acc-sw" id="sw">${mode === "login" ? "não tem conta? criar agora" : "já tem conta? entrar"}</button></div>`;
         const showErr = (e) => { bg.querySelector("#aerr").textContent = errMsg(e); };
-        bg.querySelector("#gg").onclick = async () => { try { await c.loginGoogle(); bg.remove(); } catch (e) { showErr(e); } };
+        bg.querySelector("#gg").onclick = async () => { try { await c.loginGoogle(); nav.back(); } catch (e) { showErr(e); } };
         bg.querySelector("#sw").onclick = () => { mode = mode === "login" ? "signup" : "login"; drawForm(); };
         bg.querySelector("#af").onsubmit = async (ev) => {
           ev.preventDefault();
@@ -308,7 +343,7 @@ function accountSheet() {
           try {
             if (mode === "login") await c.loginEmail(email, pass);
             else await c.signupEmail(email, pass, bg.querySelector("#aname")?.value.trim());
-            bg.remove();
+            nav.back();
           } catch (e) { showErr(e); }
         };
       };
@@ -316,7 +351,7 @@ function accountSheet() {
     }
   };
   render();
-  bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+  bg.onclick = (e) => { if (e.target === bg) nav.back(); };
   document.body.appendChild(bg);
 }
 
@@ -629,8 +664,9 @@ function home() {
   });
 }
 
-function catalog() {
+function catalog(opts = {}) {
   curView = "catalog";
+  if (!opts.skipPush) { nav.push((skip) => { if (!skip) home(); }); window.scrollTo(0, 0); }
   const baseEx = Object.entries(EXERCISES).filter(([, ex]) => !ex.side);
   $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
   <div class="hero" style="--h:179"><h1>catálogo de exercícios</h1>
@@ -638,7 +674,7 @@ function catalog() {
   <input type="search" class="cat-search" id="catq" placeholder="buscar exercício ou músculo..." value="${catQuery.replace(/"/g, "&quot;")}">
   <div class="chips" id="mchips"></div>
   <div class="cat-grid" id="catlist"></div>`;
-  $app.querySelector(".back").onclick = home;
+  $app.querySelector(".back").onclick = () => nav.back();
 
   const chips = document.getElementById("mchips");
   const qEl = document.getElementById("catq");
@@ -830,9 +866,10 @@ function openMuscleZoom(ex) {
   };
 
   tabs.forEach((b) => { b.onclick = () => { viewMode = b.dataset.m; render(); }; });
-  const closeZoom = () => { destroyCharts(); zbg.remove(); };
-  zbg.querySelector("#mzclose").onclick = closeZoom;
-  zbg.onclick = (e) => { if (e.target === zbg) closeZoom(); };
+  const closeVisual = () => { destroyCharts(); zbg.remove(); };
+  nav.push(closeVisual);
+  zbg.querySelector("#mzclose").onclick = () => nav.back();
+  zbg.onclick = (e) => { if (e.target === zbg) nav.back(); };
   document.body.appendChild(zbg);
   render();
 }
@@ -895,7 +932,8 @@ function exerciseModal(id) {
   const svgEl = figure(id).svg;
   stage.insertBefore(svgEl, stage.firstChild);
   const cleanupMap = mountMuscleMap(bg.querySelector("#exmmap"), ex);
-  const close = () => { cleanupMap(); bg.remove(); };
+  const closeVisual = () => { cleanupMap(); bg.remove(); };
+  nav.push(closeVisual);
 
   if (ex.img) {
     const photoEl = stage.querySelector(".ex-photo");
@@ -917,18 +955,21 @@ function exerciseModal(id) {
       b.type = "button";
       b.className = "cfg-pill";
       b.textContent = w.title;
-      b.onclick = () => { close(); detail(w); };
+      b.onclick = () => { closeVisual(); detail(w, { replace: true, backTo: (skip) => { if (!skip) catalog({ skipPush: true }); } }); };
       wsEl.appendChild(b);
     });
   }
 
-  bg.querySelector("#exx").onclick = close;
-  bg.onclick = (e) => { if (e.target === bg) close(); };
+  bg.querySelector("#exx").onclick = () => nav.back();
+  bg.onclick = (e) => { if (e.target === bg) nav.back(); };
   document.body.appendChild(bg);
 }
 
-function detail(w) {
+function detail(w, opts = {}) {
   curView = "detail";
+  const backFn = opts.backTo || ((skip) => { if (!skip) home(); });
+  if (opts.replace) { nav.replaceTop(backFn); window.scrollTo(0, 0); }
+  else if (!opts.skipPush) { nav.push(backFn); window.scrollTo(0, 0); }
   const ch = isCircuit(w), exList = resolveEx(w), adapted = isAdapted(w), eq = effEquip(w);
   $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
   <div class="hero" style="--h:${w.hue}"><h1>${w.title}</h1>
@@ -939,7 +980,7 @@ function detail(w) {
   <div class="grid" id="exs"></div>
   ${ch ? `<div class="challenge glass"><div class="ch-ic">${ic("flame")}</div><div><small>desafio final</small><h3>prancha · ${challengeSec(w)}s</h3><p>segure até o fim, sem baixar o quadril.</p></div></div>` : ""}
   <button class="btn">${ic("play")} começar treino</button>`;
-  $app.querySelector(".back").onclick = home;
+  $app.querySelector(".back").onclick = () => nav.back();
   const exs = document.getElementById("exs");
   exList.forEach((id) => exs.appendChild(flipCard(id)));
   $app.querySelector(".btn").onclick = () => play(w);
@@ -1044,9 +1085,10 @@ function createKeepAwake() {
   };
 }
 
-function play(w) {
+function play(w, opts = {}) {
   const steps = buildSteps(w);
   let idx = 0, left = 0, paused = false, last = performance.now(), lastShown = -1, elapsed = 0;
+  let finished = false, forceClose = false, quitBg = null, resumeQuit = null;
   let cueQueue = [];
   const cueCount = {};
   const nextCue = (id) => {
@@ -1087,7 +1129,8 @@ function play(w) {
   const el = document.createElement("div"); el.id = "player"; document.body.appendChild(el); document.body.style.overflow = "hidden";
   const total = steps.reduce((a, s) => a + s.dur, 0);
   const CIRC = 2 * Math.PI * 54;
-  const close = (leaveFs = true) => {
+  const closeVisual = (leaveFs = true) => {
+    quitBg?.remove(); quitBg = null; resumeQuit = null;
     document.body.style.overflow = "";
     clearInterval(iv);
     keepAwake.stop();
@@ -1097,27 +1140,38 @@ function play(w) {
     speechSynthesis?.cancel();
     el.remove();
   };
+  const onBack = (skip) => {
+    if (skip || forceClose || finished || elapsed < 60) { closeVisual(true); return; }
+    nav.push(onBack);
+    if (quitBg) resumeQuit?.();
+    else quit();
+  };
+  if (opts.replace) nav.replaceTop(onBack); else nav.push(onBack);
 
   const quit = () => {
-    if (elapsed < 60) { close(); detail(w); return; }
+    if (elapsed < 60) { forceClose = true; nav.back(); return; }
+    if (quitBg) return;
     const wasPaused = paused;
     paused = true;
     speechSynthesis?.cancel();
     const bg = document.createElement("div"); bg.className = "sheet-bg";
+    quitBg = bg;
     const sec = Math.round(elapsed), kcal = estimateKcal(w, sec);
     bg.innerHTML = `<div class="sheet"><h2>encerrar treino?</h2>
       <p class="acc-note">você já fez <b>${fmt(sec)}</b> (~${kcal} kcal). quer salvar esse tempo no seu histórico?</p>
       <button class="btn" id="qcont">continuar treino</button>
       <button class="btn alt sm" id="qfin">finalizar e salvar agora</button>
       <button class="acc-sw" id="qdrop">sair sem salvar</button></div>`;
-    const resume = () => { bg.remove(); paused = wasPaused; last = performance.now(); keepAwake.acquire(); const pp = document.getElementById("pp"); if (pp) pp.innerHTML = ic(paused ? "play" : "pause"); };
+    const resume = () => { bg.remove(); quitBg = null; resumeQuit = null; paused = wasPaused; last = performance.now(); keepAwake.acquire(); const pp = document.getElementById("pp"); if (pp) pp.innerHTML = ic(paused ? "play" : "pause"); };
+    resumeQuit = resume;
     bg.querySelector("#qcont").onclick = resume;
-    bg.querySelector("#qfin").onclick = () => { bg.remove(); finish(true); };
-    bg.querySelector("#qdrop").onclick = () => { bg.remove(); close(); detail(w); };
+    bg.querySelector("#qfin").onclick = () => { bg.remove(); quitBg = null; resumeQuit = null; finish(true); };
+    bg.querySelector("#qdrop").onclick = () => { bg.remove(); quitBg = null; resumeQuit = null; forceClose = true; nav.back(); };
     bg.onclick = (e) => { if (e.target === bg) resume(); };
     document.body.appendChild(bg);
   };
   const finish = (early = false) => {
+    finished = true;
     clearInterval(iv); keepAwake.stop();
     const sec = Math.round(elapsed), kcal = estimateKcal(w, sec);
     store.add({ id: w.id, t: Date.now(), sec, kcal });
@@ -1128,8 +1182,8 @@ function play(w) {
       <div class="big">${fmt(sec)}</div><p>de treino · ~${kcal} kcal</p>
       ${w.post ? `<button class="btn alt" id="post">${ic("moon")} alongar agora</button>` : ""}
       <button class="btn" id="home">voltar ao início</button></div>`;
-    el.querySelector("#home").onclick = () => { close(); home(); };
-    if (w.post) el.querySelector("#post").onclick = () => { close(false); play(WORKOUTS.find((x) => x.id === w.post)); };
+    el.querySelector("#home").onclick = () => nav.goHome();
+    if (w.post) el.querySelector("#post").onclick = () => { closeVisual(false); play(WORKOUTS.find((x) => x.id === w.post), { replace: true }); };
   };
   function show() {
     const s = steps[idx], big = s.type === "work" || s.type === "challenge";
