@@ -15,6 +15,7 @@ const api = {
   async logout() {},
   async deleteAccount() {},
   async saveSession() {},
+  async deleteSession() {},
   async syncHistory(local) { return local; },
 };
 
@@ -65,6 +66,12 @@ if (configured) {
           kcal: Math.max(0, Math.min(5000, Math.round(Number(entry.kcal) || 0))),
         };
         await fsMod.setDoc(fsMod.doc(colRef(auth.currentUser.uid), docKey(clean)), clean);
+      };
+
+      api.deleteSession = async (entry) => {
+        if (!auth.currentUser || !entry?.id || !entry?.t) return;
+        const clean = { id: String(entry.id).slice(0, 32), t: Math.round(Number(entry.t)) };
+        await fsMod.deleteDoc(fsMod.doc(colRef(auth.currentUser.uid), docKey(clean)));
       };
 
       api.syncHistory = async (localList) => {

@@ -7,6 +7,11 @@ const store = {
     const h = this.get(); h.push(e); this.set(h);
     window.cloud?.saveSession?.(e)?.catch?.(() => {});
   },
+  remove(e) {
+    const h = this.get().filter((x) => !(x.t === e.t && x.id === e.id));
+    this.set(h);
+    window.cloud?.deleteSession?.(e)?.catch?.(() => {});
+  },
 };
 const entryKcal = (h) => {
   if (typeof h.kcal === "number" && h.kcal > 0) return h.kcal;
@@ -51,8 +56,9 @@ window.onCloudLogin = async () => {
   const merged = await window.cloud.syncHistory(store.get());
   store.set(merged);
   if (curView === "home") home();
+  else if (curView === "history") historyView({ skipPush: true });
 };
-setTimeout(() => { window.cloud?.onChange?.(() => { if (curView === "home") home(); }); }, 0);
+setTimeout(() => { window.cloud?.onChange?.(() => { if (curView === "home") home(); else if (curView === "history") historyView({ skipPush: true }); }); }, 0);
 
 // ---------- temas ----------
 const THEMES = [
@@ -385,6 +391,8 @@ const ICONS = {
   settings: '<path fill="currentColor" fill-rule="evenodd" d="M10.4 2.2h3.2l.6 2.3a7.8 7.8 0 0 1 1.9.8l2-1.2 2.3 2.3-1.2 2a7.8 7.8 0 0 1 .8 1.9l2.3.6v3.2l-2.3.6a7.8 7.8 0 0 1-.8 1.9l1.2 2-2.3 2.3-2-1.2a7.8 7.8 0 0 1-1.9.8l-.6 2.3h-3.2l-.6-2.3a7.8 7.8 0 0 1-1.9-.8l-2 1.2-2.3-2.3 1.2-2a7.8 7.8 0 0 1-.8-1.9l-2.3-.6v-3.2l2.3-.6a7.8 7.8 0 0 1 .8-1.9l-1.2-2 2.3-2.3 2 1.2a7.8 7.8 0 0 1 1.9-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 1 0 0-7.2z"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   compress: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.3-5.8L3.5 4v5.5H9L6.8 7.3A6 6 0 1 1 6 12z" fill="currentColor"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  trash: '<path d="M5 7h14l-1.2 13.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6zM9 4h6l1 2H8z" fill="currentColor"/><rect x="3.5" y="5.5" width="17" height="2.2" rx="1" fill="currentColor"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -635,12 +643,16 @@ function home() {
     ? `<button class="iconbtn acc-on" id="acc" aria-label="conta">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "u")[0]}</button>`
     : `<button class="iconbtn" id="acc" aria-label="entrar">${ic("user")}</button>`;
   $app.innerHTML = `<div class="top"><div class="brand"><div class="logo">${ic("repeat")}</div><div><h1>gira</h1><p class="sub">treinos em circuito, só com o peso do corpo</p></div></div>
-  <div class="top-acts">${accBtn}<button class="iconbtn" id="cfg" aria-label="configurações">${ic("settings")}</button></div></div>
-  <div class="stats"><div class="stat glass"><b>${week.length}</b><span>na semana</span></div>
+  <div class="top-acts"><button class="iconbtn" id="histbtn" aria-label="histórico">${ic("history")}</button>${accBtn}<button class="iconbtn" id="cfg" aria-label="configurações">${ic("settings")}</button></div></div>
+  <div class="stats" id="statsbar" role="button" tabindex="0" aria-label="ver histórico de treinos"><div class="stat glass"><b>${week.length}</b><span>na semana</span></div>
   <div class="stat glass"><b>${mins}</b><span>minutos</span></div><div class="stat glass"><b>${kcals}</b><span>kcal</span></div><div class="stat glass"><b>${hist.length}</b><span>total</span></div></div>
   <div class="chips" id="chips"></div>
   <div class="sec-hd"><h2>treinos</h2><button class="cat-link" id="catbtn">${ic("list")} catálogo de exercícios</button></div>
   <div id="list"></div>`;
+  document.getElementById("histbtn").onclick = () => historyView();
+  const sb = document.getElementById("statsbar");
+  sb.onclick = () => historyView();
+  sb.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); historyView(); } };
   document.getElementById("acc").onclick = accountSheet;
   document.getElementById("cfg").onclick = settingsSheet;
   document.getElementById("catbtn").onclick = () => catalog();
@@ -661,6 +673,132 @@ function home() {
     c.appendChild(t);
     const g = document.createElement("div"); g.className = "go"; g.innerHTML = ic("chevron"); c.appendChild(g);
     c.onclick = () => detail(w); list.appendChild(c);
+  });
+}
+
+let histFilter = "all";
+function historyView(opts = {}) {
+  curView = "history";
+  if (!opts.skipPush) { nav.push((skip) => { if (!skip) home(); }); window.scrollTo(0, 0); }
+  const hist = store.get().filter((h) => h && h.id && h.t).slice().sort((a, b) => b.t - a.t);
+  const allMins = Math.round(hist.reduce((a, h) => a + (h.sec || 0), 0) / 60);
+  const allKcal = hist.reduce((a, h) => a + entryKcal(h), 0);
+
+  const dayKey = (ms) => {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const now = new Date();
+  const todayKey = dayKey(now.getTime());
+  const yest = new Date(now); yest.setDate(yest.getDate() - 1);
+  const yestKey = dayKey(yest.getTime());
+  const curYear = now.getFullYear();
+
+  const dayLabel = (ms) => {
+    const k = dayKey(ms);
+    if (k === todayKey) return "hoje";
+    if (k === yestKey) return "ontem";
+    const d = new Date(ms);
+    return d.toLocaleDateString("pt-BR", {
+      weekday: "short", day: "numeric", month: "short",
+      ...(d.getFullYear() === curYear ? {} : { year: "numeric" }),
+    }).replace(/\./g, "").toLowerCase();
+  };
+  const timeLabel = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  const byDayCount = {};
+  hist.forEach((h) => { const k = dayKey(h.t); byDayCount[k] = (byDayCount[k] || 0) + 1; });
+  const weekDays = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    const k = dayKey(d.getTime());
+    const wd = d.toLocaleDateString("pt-BR", { weekday: "narrow" }).toLowerCase();
+    weekDays.push({ k, wd, num: d.getDate(), cnt: byDayCount[k] || 0, isToday: i === 0 });
+  }
+
+  const cutoff = histFilter === "7d" ? Date.now() - 7 * 864e5 : histFilter === "30d" ? Date.now() - 30 * 864e5 : 0;
+  const shown = cutoff ? hist.filter((h) => h.t >= cutoff) : hist;
+  const shownMins = Math.round(shown.reduce((a, h) => a + (h.sec || 0), 0) / 60);
+  const shownKcal = shown.reduce((a, h) => a + entryKcal(h), 0);
+
+  $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
+  <div class="hero" style="--h:179"><h1>histórico de treinos</h1>
+  <p><span>${ic("trophy")} ${hist.length} ${hist.length === 1 ? "treino" : "treinos"}</span><span>${ic("clock")} ${allMins} min</span><span>${ic("flame")} ~${allKcal} kcal</span></p></div>
+  <div class="hist-week glass">
+    <div class="hist-week-top"><span>últimos 7 dias</span><b>${weekDays.filter((d) => d.cnt > 0).length}/7 ativos</b></div>
+    <div class="hist-days">${weekDays.map((d) => `<div class="hist-d${d.cnt ? " on" : ""}${d.isToday ? " today" : ""}"><small>${d.wd}</small><i>${d.cnt > 1 ? d.cnt : d.num}</i></div>`).join("")}</div>
+  </div>
+  <div class="chips" id="hchips"></div>
+  <div class="hist-sum" id="hsum"></div>
+  <div id="hlist"></div>`;
+
+  $app.querySelector(".back").onclick = () => nav.back();
+
+  const hchips = document.getElementById("hchips");
+  [["all", "todos"], ["7d", "7 dias"], ["30d", "30 dias"]].forEach(([id, lbl]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (histFilter === id ? " on" : "");
+    b.textContent = lbl;
+    b.onclick = () => { histFilter = id; historyView({ skipPush: true }); };
+    hchips.appendChild(b);
+  });
+
+  document.getElementById("hsum").textContent = `${shown.length} ${shown.length === 1 ? "treino" : "treinos"} · ${shownMins} min · ~${shownKcal} kcal`;
+
+  const hlist = document.getElementById("hlist");
+  if (!shown.length) {
+    hlist.innerHTML = `<div class="hist-empty glass"><p>${hist.length ? "nenhum treino registrado nesse período." : "você ainda não concluiu nenhum treino. escolha um circuito no início para começar!"}</p></div>`;
+    return;
+  }
+
+  const groups = new Map();
+  shown.forEach((h) => {
+    const k = dayKey(h.t);
+    if (!groups.has(k)) groups.set(k, { label: dayLabel(h.t), items: [] });
+    groups.get(k).items.push(h);
+  });
+
+  groups.forEach((g) => {
+    const title = document.createElement("h2");
+    title.className = "hist-day";
+    title.textContent = g.label;
+    hlist.appendChild(title);
+
+    const listEl = document.createElement("div");
+    listEl.className = "hist-list";
+    g.items.forEach((h) => {
+      const w = WORKOUTS.find((x) => x.id === h.id);
+      const cat = CATEGORIES.find((c) => c.id === w?.cat);
+      const item = document.createElement("div");
+      item.className = "hist-item glass" + (w ? " clickable" : "");
+      item.innerHTML = `<div class="hist-ic" style="--h:${w?.hue ?? 179}">${ic(cat?.icon || "dumbbell")}</div>
+        <div class="hist-meta"><b>${w ? w.title : h.id}</b><span>${timeLabel(h.t)} · ${fmt(h.sec || 0)} · ~${entryKcal(h)} kcal</span></div>
+        <button type="button" class="hist-del" aria-label="remover do histórico">${ic("trash")}</button>`;
+      if (w) {
+        item.onclick = () => detail(w, { backTo: (skip) => { if (!skip) historyView({ skipPush: true }); } });
+      }
+      const del = item.querySelector(".hist-del");
+      let armed = false, timer;
+      del.onclick = (e) => {
+        e.stopPropagation();
+        if (!armed) {
+          armed = true;
+          del.classList.add("armed");
+          del.textContent = "apagar?";
+          timer = setTimeout(() => {
+            armed = false;
+            del.classList.remove("armed");
+            del.innerHTML = ic("trash");
+          }, 3000);
+          return;
+        }
+        clearTimeout(timer);
+        store.remove(h);
+        historyView({ skipPush: true });
+      };
+      listEl.appendChild(item);
+    });
+    hlist.appendChild(listEl);
   });
 }
 
@@ -1100,9 +1238,15 @@ function play(w, opts = {}) {
   };
   const keepAwake = createKeepAwake();
   keepAwake.start();
+  const prevScroll = window.scrollY;
   const docEl = document.documentElement;
+  docEl.style.overflow = "hidden";
+  document.body.style.overflow = "hidden";
+  window.scrollTo(0, 0);
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
   const canFs = Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+  const isStandalone = Boolean(window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone);
+  const el = document.createElement("div"); el.id = "player";
   const enterFs = () => {
     try {
       if (fsEl()) return;
@@ -1117,6 +1261,8 @@ function play(w, opts = {}) {
     } catch (e) {}
   };
   const syncFsBtn = () => {
+    el.scrollTop = 0;
+    window.scrollTo(0, 0);
     const btn = document.getElementById("fsbtn");
     if (!btn) return;
     const on = Boolean(fsEl());
@@ -1125,12 +1271,13 @@ function play(w, opts = {}) {
   };
   document.addEventListener("fullscreenchange", syncFsBtn);
   document.addEventListener("webkitfullscreenchange", syncFsBtn);
-  enterFs();
-  const el = document.createElement("div"); el.id = "player"; document.body.appendChild(el); document.body.style.overflow = "hidden";
+  if (!isStandalone) enterFs();
+  document.body.appendChild(el);
   const total = steps.reduce((a, s) => a + s.dur, 0);
   const CIRC = 2 * Math.PI * 54;
   const closeVisual = (leaveFs = true) => {
     quitBg?.remove(); quitBg = null; resumeQuit = null;
+    docEl.style.overflow = "";
     document.body.style.overflow = "";
     clearInterval(iv);
     keepAwake.stop();
@@ -1139,6 +1286,7 @@ function play(w, opts = {}) {
     if (leaveFs) exitFs();
     speechSynthesis?.cancel();
     el.remove();
+    window.scrollTo(0, prevScroll);
   };
   const onBack = (skip) => {
     if (skip || forceClose || finished || elapsed < 60) { closeVisual(true); return; }
