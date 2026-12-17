@@ -6,7 +6,6 @@ const CATEGORIES = [
   { id: "inferiores", name: "inferiores", icon: "zap" },
   { id: "cardio", name: "cardio", icon: "heart" },
   { id: "abs", name: "abdominais", icon: "target" },
-  { id: "gluabs", name: "glúteo e abs", icon: "star" },
   { id: "pos", name: "pós-treino", icon: "moon" },
 ];
 
@@ -58,8 +57,7 @@ const WORKOUTS = [
     ex: ["crunch","russiantwist","revcrunch","sideplank_r","sideplank_l","birddog"] },
   { id: "a2", cat: "abs", title: "core", level: "intermediário", work: 40, rest: 10, rounds: 2, roundRest: 10, hue: 175, post: "p1",
     ex: ["crunch","russiantwist","flutter","toereach","revcrunch","sideplank_r","sideplank_l","climbers"] },
-  // glúteo + abs
-  { id: "g1", cat: "gluabs", title: "glúteo + abs", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 10, hue: 316, post: "p2",
+  { id: "g1", cat: "abs", cats: ["abs", "inferiores"], title: "glúteo + abs", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 10, hue: 316, post: "p2",
     ex: ["bridge","donkey_r","donkey_l","crunch","revcrunch","singlebridge_r","singlebridge_l","russiantwist"] },
   // pós-treino (alongamentos)
   { id: "p1", cat: "pos", title: "alongamento geral", level: "relaxante", work: 30, rest: 5, rounds: 1, roundRest: 0, hue: 179, pos: true,
@@ -147,6 +145,7 @@ const effEquip = (w) => {
 };
 
 const isCircuit = (w) => !w.pos && !w.pre;
+const hasCat = (w, cat) => cat === "todos" || w.cat === cat || Boolean(w.cats && w.cats.includes(cat));
 const effWork = (w) => {
   const p = getPrefs(), cw = p.byCat?.[w.cat]?.work || 0;
   if (cw > 0) return cw;
@@ -178,7 +177,6 @@ const KCAL_RATE = {
   corpo: { iniciante: 6.2, intermediário: 7.8, avançado: 9.0 },
   inferiores: { iniciante: 6.2, intermediário: 7.8, avançado: 9.0 },
   superiores: { iniciante: 5.2, intermediário: 6.5, avançado: 7.8 },
-  gluabs: { iniciante: 5.5, intermediário: 6.8, avançado: 8.0 },
   abs: { iniciante: 5.0, intermediário: 6.2, avançado: 7.4 },
 };
 const workoutKcal = (w) => {

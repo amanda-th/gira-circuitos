@@ -58,7 +58,7 @@ todas as animações dos exercícios são geradas em tempo real em svg (cinemát
 
 ## funcionalidades
 
-* **23 treinos organizados por categoria**: aquecimento (full body, superiores e inferiores), corpo todo, superiores, inferiores (incluindo variações com cadeira, livro e parede e foco em posterior, adutor e abdutor), cardio, abdominais, glúteo e abs e alongamentos depois do treino, além do desafio final de prancha nos circuitos.
+* **23 treinos organizados por categoria**: aquecimento (full body, superiores e inferiores), corpo todo, superiores, inferiores (incluindo variações com cadeira, livro e parede e foco em posterior, adutor e abdutor), cardio, abdominais e alongamentos depois do treino, além do desafio final de prancha nos circuitos.
 * **catálogo completo de 60 exercícios e mapa muscular**: tela dedicada com busca e filtro por grupo muscular; ao abrir um exercício, exibe animação, foto de referência, execução passo a passo, treinos relacionados e **mapa muscular anatômico interativo** (frente e costas, destaque de músculos principais e secundários e modo ampliado).
 * **animações procedurais em svg (vista lateral e frontal)**: bonequinho animado em código (ik e fk com interpolação hermite monotônica) com suporte a câmera frontal para exercícios abertos (agachamento sumô, polichinelo, salto estrela, círculos com os braços e alongamentos), além de cards viráveis com fotos de referência e dicas.
 * **progressões para calistenia ("ainda não consigo fazer")**: substitui automaticamente exercícios difíceis (flexões, burpee, saltos, búlgaro e abdominais) por progressões acessíveis, recalculando tempo, calorias e equipamentos do treino.
@@ -68,7 +68,8 @@ todas as animações dos exercícios são geradas em tempo real em svg (cinemát
   * narração em português (web speech api) com controle de volume, opção de ligar ou desligar **dicas de postura no meio da execução** e redução temporária da música de fundo (`audioSession`) ao falar.
   * bipes de contagem regressiva, **modo tela cheia** automático com botão para alternar, **tela sempre ativa** (wake lock com reconexão automática e fallback silencioso que não pausa a música) e opção de encerrar e salvar o treino no meio.
 * **estatísticas, histórico e calorias**: acompanha treinos na semana, minutos, estimativa de gasto calórico (`~kcal` por treino e acumulado semanal), total acumulado e uma tela de **histórico de treinos** com os últimos 7 dias ativos, filtros por período, remoção de registros e repetição rápida.
-* **configurações personalizadas**: visualização prévia dos 4 temas (`lagoa`, `lime`, `pêssego` e `chiclete`), tempo fixo de exercício e pausa global ou por categoria, volume e dicas de voz, progressões e gerenciamento da conta (sair ou excluir).
+* **configurações personalizadas**: visualização prévia dos 4 temas (`lagoa`, `lime`, `pêssego` e `chiclete`), tempo fixo de exercício e pausa global ou por categoria, volume e dicas de voz, progressões, gerenciamento da conta (sair ou excluir) e instalação do aplicativo.
+* **pwa instalável e offline**: manifesto completo, ícones dedicados e service worker com cache local para abrir e treinar mesmo sem internet.
 * **login e sincronização na nuvem (firebase)**: login com google ou email e senha via firebase authentication e histórico sincronizado por usuário no cloud firestore, com funcionamento offline automático em `localStorage`.
 * **layout adaptativo**: visual mobile compacto com barra de categorias deslizável no celular e grade estilo catálogo, ficha de exercício em 3 colunas e player widescreen no computador.
 
@@ -78,6 +79,7 @@ todas as animações dos exercícios são geradas em tempo real em svg (cinemát
 circuitos/
   index.html                    # página principal (entrada do github pages)
   manifest.webmanifest          # manifesto pwa com ícones e tema
+  sw.js                         # service worker para funcionamento offline e instalação pwa
   firebase.json                 # configuração de auth e firestore rules
   assets/
     icons/                      # favicon svg, ícones pwa e apple touch icon

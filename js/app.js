@@ -51,6 +51,16 @@ if (typeof window !== "undefined") {
     }
   });
 }
+let deferredInstall = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
+  window.addEventListener("appinstalled", () => { deferredInstall = null; });
+}
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+  });
+}
 window.onCloudLogin = async () => {
   if (!window.cloud?.syncHistory) return;
   const merged = await window.cloud.syncHistory(store.get());
@@ -119,6 +129,7 @@ function settingsSheet() {
       <h3>${ic("user")} conta</h3>
       <div id="cacc"></div>
     </div>
+    <div class="cfg-sec" id="cappsec" style="display:none"></div>
   </div>`;
 
   bg.querySelector("#cfgx").onclick = () => nav.back();
@@ -285,6 +296,24 @@ function settingsSheet() {
     accBox.querySelector("#clogin").onclick = () => { closeVisual(true); accountSheet({ replace: true }); };
   }
 
+  const appSec = bg.querySelector("#cappsec");
+  const standalone = Boolean(window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone);
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (appSec && !standalone && (deferredInstall || isIos)) {
+    appSec.style.display = "";
+    if (deferredInstall) {
+      appSec.innerHTML = `<h3>${ic("download")} aplicativo</h3><button class="btn alt sm" id="cinst">${ic("download")} instalar aplicativo</button>`;
+      appSec.querySelector("#cinst").onclick = async () => {
+        if (!deferredInstall) return;
+        deferredInstall.prompt();
+        const { outcome } = await deferredInstall.userChoice.catch(() => ({}));
+        if (outcome === "accepted") { deferredInstall = null; appSec.remove(); }
+      };
+    } else {
+      appSec.innerHTML = `<h3>${ic("download")} aplicativo</h3><p class="cfg-hint">no iphone, toque em compartilhar e depois em adicionar à tela de início.</p>`;
+    }
+  }
+
   bg.onclick = (e) => { if (e.target === bg) nav.back(); };
   document.body.appendChild(bg);
 }
@@ -393,6 +422,7 @@ const ICONS = {
   compress: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.3-5.8L3.5 4v5.5H9L6.8 7.3A6 6 0 1 1 6 12z" fill="currentColor"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   trash: '<path d="M5 7h14l-1.2 13.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6zM9 4h6l1 2H8z" fill="currentColor"/><rect x="3.5" y="5.5" width="17" height="2.2" rx="1" fill="currentColor"/>',
+  download: '<path d="M12 3v12M7 10.5 12 15.5l5-5M4 19.5h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -664,7 +694,7 @@ function home() {
   });
   chips.querySelector(".on")?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
   const list = document.getElementById("list");
-  WORKOUTS.filter((w) => selCat === "todos" || w.cat === selCat).forEach((w) => {
+  WORKOUTS.filter((w) => hasCat(w, selCat)).forEach((w) => {
     const exList = resolveEx(w), eq = effEquip(w);
     const c = document.createElement("div"); c.className = "card glass";
     c.appendChild(thumb(exList[0]));
