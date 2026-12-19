@@ -57,8 +57,17 @@ if (typeof window !== "undefined") {
   window.addEventListener("appinstalled", () => { deferredInstall = null; });
 }
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let swReloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !swReloading) { swReloading = true; location.reload(); }
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).then((reg) => {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") reg.update().catch(() => {});
+      });
+    }).catch(() => {});
   });
 }
 window.onCloudLogin = async () => {

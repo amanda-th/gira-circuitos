@@ -2,7 +2,7 @@
 
 aplicativo web leve de treinos em circuito só com o peso do corpo (ou improvisando com cadeira, livro e parede), com estética **frutiger aero / web 2.0** e layout responsivo para celular e computador.
 
-**[acessar o aplicativo ao vivo → https://amanda-th.github.io/gira-circuitos/](https://amanda-th.github.io/gira-circuitos/)**
+**[acessar no firebase hosting (pwa) → https://gira-circuitos-treino.web.app/](https://gira-circuitos-treino.web.app/)** · [github pages → https://amanda-th.github.io/gira-circuitos/](https://amanda-th.github.io/gira-circuitos/)
 
 ***
 
@@ -127,11 +127,12 @@ o aplicativo funciona normalmente sem firebase salvando o histórico no navegado
 1. crie um projeto no [console do firebase](https://console.firebase.google.com/) (o plano gratuito **spark** já cobre auth e firestore).
 2. ative **authentication** (provedores *google* e *email e senha*) e **cloud firestore**.
 3. copie `config/firebase-config.example.js` para `config/firebase-config.js` e preencha com as credenciais públicas do seu app web.
-4. publique as regras de segurança:
+4. publique as regras de segurança e o site no firebase hosting:
    ```bash
    npx -y firebase-tools@latest deploy --only firestore:rules
+   npx -y firebase-tools@latest deploy --only hosting
    ```
-5. em **authentication → settings → authorized domains**, adicione o domínio onde o site está hospedado (ex.: `amanda-th.github.io` para github pages, ou `127.0.0.1` se usar live server).
+5. em **authentication → settings → authorized domains**, adicione o domínio onde o site está hospedado (ex.: `gira-circuitos-treino.web.app` já vem autorizado no firebase hosting; para github pages adicione `amanda-th.github.io`, ou `127.0.0.1` se usar live server).
 
 > **segurança**: as chaves em `config/firebase-config.js` são identificadores públicos do sdk web. a proteção dos dados é garantida pelas regras em `firebase/firestore.rules`, que isolam cada usuário ao próprio histórico (`users/{uid}/history`) com validação estrita de campos e limites. nunca suba chaves privadas de *service account* ou arquivos `.env`.
 
